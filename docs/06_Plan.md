@@ -70,8 +70,11 @@ When you finish a step, check its box in this file in the same change. New work 
 - [x] Poster players in a row sit further apart, and a player's goal and assist badges have a clear gap between them.
 - [x] The result poster lists match awards under the score as a centered row of portraits. MVP is first. Each winner is a round photo, their name, and the award under the name.
 - [x] On the result poster the MVP portrait is in the middle of the award row, and that photo is a little larger than the other award photos. The whole award row is centered.
+- [x] A shared MVP on the result poster is labeled MVP for each winner.
 - [x] The result poster pulls the score circles closer to the headline and leaves more space above and below the award portraits.
 - [x] The result poster score circles sit a little higher and use a 56px radius. The numbers inside stay the same size. The circles, with their numbers and the dash, are 3 pixels higher than the team names under them.
+- [x] The result poster has Night, Pitch, and Card templates. Choosing one redraws the image for download and share.
+- [x] The result poster offers ten templates: Night, Pitch, Card, Dusk, Ocean, Royal, Ink, Rose, Sky, and Slate.
 
 ## Phase 4: Edge-case tests
 

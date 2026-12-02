@@ -60,9 +60,267 @@ const BURSTS: BurstSpec[] = [
   { x: 920, y: 990, color: FIREWORK_COLORS[1], radius: 70 },
 ];
 
-export function getPosterFileName(teamName: string, outcome: "won" | "draw" = "won") {
+export const POSTER_TEMPLATES = [
+  { id: "night", label: "Night" },
+  { id: "pitch", label: "Pitch" },
+  { id: "card", label: "Card" },
+  { id: "dusk", label: "Dusk" },
+  { id: "ocean", label: "Ocean" },
+  { id: "royal", label: "Royal" },
+  { id: "ink", label: "Ink" },
+  { id: "rose", label: "Rose" },
+  { id: "sky", label: "Sky" },
+  { id: "slate", label: "Slate" },
+] as const;
+
+export type PosterTemplateId = (typeof POSTER_TEMPLATES)[number]["id"];
+
+type PosterTheme = {
+  fireworks: boolean;
+  pitch: boolean;
+  frame: boolean;
+  background: [string, string, string];
+  vignette: string | null;
+  brand: string;
+  title: string;
+  meta: string;
+  headline: string;
+  accent: string;
+  dash: string;
+  mutedName: string;
+  scoreText: string;
+  scoreFill: string;
+  scoreFillMuted: string;
+  scoreRing: string;
+  scoreRingMuted: string;
+  awardName: string;
+  divider: string;
+  playerName: string;
+  photoRing: string;
+  initialFill: string;
+  initialRing: string;
+  initialText: string;
+  pitchLine: string;
+};
+
+function darkPosterTheme(
+  theme: Partial<PosterTheme> &
+    Pick<
+      PosterTheme,
+      "background" | "accent" | "scoreFill" | "scoreRing" | "initialFill" | "initialRing" | "initialText"
+    >,
+): PosterTheme {
+  return {
+    fireworks: false,
+    pitch: false,
+    frame: false,
+    vignette: "rgba(0,0,0,0.34)",
+    brand: theme.accent,
+    title: "rgba(255,255,255,0.82)",
+    meta: "rgba(255,255,255,0.6)",
+    headline: "#ffffff",
+    dash: "rgba(255,255,255,0.75)",
+    mutedName: "rgba(255,255,255,0.86)",
+    scoreText: "#ffffff",
+    scoreFillMuted: "rgba(255,255,255,0.08)",
+    scoreRingMuted: "rgba(255,255,255,0.32)",
+    awardName: "#ffffff",
+    divider: "rgba(255,255,255,0.16)",
+    playerName: "rgba(255,255,255,0.88)",
+    photoRing: "rgba(255,255,255,0.5)",
+    pitchLine: "rgba(255,255,255,0.3)",
+    ...theme,
+  };
+}
+
+function lightPosterTheme(
+  theme: Partial<PosterTheme> &
+    Pick<PosterTheme, "background" | "brand" | "accent" | "scoreFill" | "scoreRing" | "initialFill" | "initialRing">,
+): PosterTheme {
+  return {
+    fireworks: false,
+    pitch: false,
+    frame: true,
+    vignette: null,
+    title: "#44403c",
+    meta: "#78716c",
+    headline: "#1c1917",
+    dash: "#78716c",
+    mutedName: "#57534e",
+    scoreText: "#1c1917",
+    scoreFillMuted: "rgba(28,25,23,0.05)",
+    scoreRingMuted: "rgba(28,25,23,0.28)",
+    awardName: "#1c1917",
+    divider: "rgba(28,25,23,0.14)",
+    playerName: "#292524",
+    photoRing: "rgba(28,25,23,0.28)",
+    initialText: "#1c1917",
+    pitchLine: "rgba(28,25,23,0.2)",
+    ...theme,
+  };
+}
+
+const POSTER_THEMES: Record<PosterTemplateId, PosterTheme> = {
+  night: {
+    fireworks: true,
+    pitch: false,
+    frame: false,
+    background: ["#101d56", "#0c1433", "#070b16"],
+    vignette: "rgba(0,0,0,0.38)",
+    brand: "#fbbf24",
+    title: "rgba(255,255,255,0.78)",
+    meta: "rgba(255,255,255,0.55)",
+    headline: "#ffffff",
+    accent: "#fbbf24",
+    dash: "rgba(255,255,255,0.7)",
+    mutedName: "rgba(255,255,255,0.85)",
+    scoreText: "#ffffff",
+    scoreFill: "rgba(251,191,36,0.16)",
+    scoreFillMuted: "rgba(255,255,255,0.08)",
+    scoreRing: "#fbbf24",
+    scoreRingMuted: "rgba(255,255,255,0.28)",
+    awardName: "#ffffff",
+    divider: "rgba(255,255,255,0.12)",
+    playerName: "rgba(255,255,255,0.82)",
+    photoRing: "rgba(255,255,255,0.4)",
+    initialFill: "#1e2a55",
+    initialRing: "rgba(251,191,36,0.55)",
+    initialText: "#fff7ed",
+    pitchLine: "rgba(255,255,255,0.22)",
+  },
+  pitch: {
+    fireworks: false,
+    pitch: true,
+    frame: false,
+    background: ["#15803d", "#166534", "#052e16"],
+    vignette: "rgba(0,0,0,0.28)",
+    brand: "#fef9c3",
+    title: "rgba(255,255,255,0.92)",
+    meta: "rgba(255,255,255,0.72)",
+    headline: "#ffffff",
+    accent: "#fef08a",
+    dash: "rgba(255,255,255,0.85)",
+    mutedName: "rgba(255,255,255,0.88)",
+    scoreText: "#ffffff",
+    scoreFill: "rgba(254,240,138,0.18)",
+    scoreFillMuted: "rgba(255,255,255,0.08)",
+    scoreRing: "#fef08a",
+    scoreRingMuted: "rgba(255,255,255,0.45)",
+    awardName: "#ffffff",
+    divider: "rgba(255,255,255,0.35)",
+    playerName: "rgba(255,255,255,0.92)",
+    photoRing: "rgba(255,255,255,0.7)",
+    initialFill: "#14532d",
+    initialRing: "rgba(254,240,138,0.8)",
+    initialText: "#fef9c3",
+    pitchLine: "rgba(255,255,255,0.28)",
+  },
+  card: {
+    fireworks: false,
+    pitch: false,
+    frame: true,
+    background: ["#fffdf8", "#f7f1e6", "#efe4d2"],
+    vignette: null,
+    brand: "#9a3412",
+    title: "#44403c",
+    meta: "#78716c",
+    headline: "#1c1917",
+    accent: "#b45309",
+    dash: "#78716c",
+    mutedName: "#57534e",
+    scoreText: "#1c1917",
+    scoreFill: "rgba(180,83,9,0.12)",
+    scoreFillMuted: "rgba(28,25,23,0.04)",
+    scoreRing: "#b45309",
+    scoreRingMuted: "rgba(28,25,23,0.28)",
+    awardName: "#1c1917",
+    divider: "rgba(28,25,23,0.14)",
+    playerName: "#292524",
+    photoRing: "rgba(28,25,23,0.28)",
+    initialFill: "#e7e5e4",
+    initialRing: "rgba(180,83,9,0.75)",
+    initialText: "#1c1917",
+    pitchLine: "rgba(28,25,23,0.2)",
+  },
+  dusk: darkPosterTheme({
+    fireworks: true,
+    background: ["#c2410c", "#9a3412", "#431407"],
+    accent: "#fdba74",
+    scoreFill: "rgba(253,186,116,0.2)",
+    scoreRing: "#fdba74",
+    initialFill: "#7c2d12",
+    initialRing: "rgba(253,186,116,0.8)",
+    initialText: "#ffedd5",
+  }),
+  ocean: darkPosterTheme({
+    background: ["#0e7490", "#155e75", "#083344"],
+    accent: "#67e8f9",
+    scoreFill: "rgba(103,232,249,0.18)",
+    scoreRing: "#67e8f9",
+    initialFill: "#164e63",
+    initialRing: "rgba(103,232,249,0.8)",
+    initialText: "#ecfeff",
+  }),
+  royal: darkPosterTheme({
+    fireworks: true,
+    background: ["#6d28d9", "#4c1d95", "#1e1b4b"],
+    accent: "#e9d5ff",
+    scoreFill: "rgba(233,213,255,0.18)",
+    scoreRing: "#e9d5ff",
+    initialFill: "#4c1d95",
+    initialRing: "rgba(233,213,255,0.8)",
+    initialText: "#faf5ff",
+  }),
+  ink: darkPosterTheme({
+    frame: true,
+    background: ["#27272a", "#18181b", "#09090b"],
+    accent: "#fafafa",
+    scoreFill: "rgba(255,255,255,0.1)",
+    scoreRing: "#fafafa",
+    initialFill: "#3f3f46",
+    initialRing: "rgba(255,255,255,0.75)",
+    initialText: "#fafafa",
+  }),
+  rose: darkPosterTheme({
+    background: ["#be123c", "#9f1239", "#4c0519"],
+    accent: "#fecdd3",
+    scoreFill: "rgba(254,205,211,0.18)",
+    scoreRing: "#fecdd3",
+    initialFill: "#9f1239",
+    initialRing: "rgba(254,205,211,0.8)",
+    initialText: "#fff1f2",
+  }),
+  sky: lightPosterTheme({
+    background: ["#f0f9ff", "#e0f2fe", "#dbeafe"],
+    brand: "#075985",
+    accent: "#0369a1",
+    scoreFill: "rgba(3,105,161,0.12)",
+    scoreRing: "#0369a1",
+    initialFill: "#e0f2fe",
+    initialRing: "rgba(3,105,161,0.7)",
+  }),
+  slate: darkPosterTheme({
+    pitch: true,
+    background: ["#475569", "#334155", "#0f172a"],
+    accent: "#e2e8f0",
+    scoreFill: "rgba(226,232,240,0.16)",
+    scoreRing: "#e2e8f0",
+    initialFill: "#334155",
+    initialRing: "rgba(226,232,240,0.8)",
+    initialText: "#f8fafc",
+    pitchLine: "rgba(255,255,255,0.4)",
+  }),
+};
+
+export function getPosterFileName(
+  teamName: string,
+  outcome: "won" | "draw" = "won",
+  template: PosterTemplateId = "night",
+) {
+  const style = template === "night" ? "" : `-${template}`;
+
   if (outcome === "draw") {
-    return "ollyofc-draw.png";
+    return `ollyofc-draw${style}.png`;
   }
 
   const slug = teamName
@@ -71,7 +329,7 @@ export function getPosterFileName(teamName: string, outcome: "won" | "draw" = "w
     .replace(/^-|-$/g, "")
     .slice(0, 40);
 
-  return `ollyofc-${slug || "team"}-won.png`;
+  return `ollyofc-${slug || "team"}-won${style}.png`;
 }
 
 export function canSharePosterFile(file: File) {
@@ -88,6 +346,7 @@ export function canSharePosterFile(file: File) {
 
 export async function drawWinningTeamPoster(
   input: WinningTeamPosterInput,
+  template: PosterTemplateId = "night",
 ): Promise<Blob> {
   const canvas = document.createElement("canvas");
   canvas.width = POSTER_SIZE;
@@ -106,14 +365,23 @@ export async function drawWinningTeamPoster(
     objectUrls,
   );
   const photos = players.map((player) => photoByUrl.get(player.photoURL?.trim() ?? "") ?? null);
+  const theme = POSTER_THEMES[template];
 
   try {
-    drawBackground(ctx);
-    BURSTS.forEach((burst) => drawBurst(ctx, burst));
-    drawCopy(ctx, input);
-    const scoreBottom = drawScore(ctx, input);
-    const awardsBottom = drawAwards(ctx, input.awards ?? [], photoByUrl, scoreBottom + 42);
-    drawTeams(ctx, input, photos, awardsBottom == null ? scoreBottom + 28 : awardsBottom + 36);
+    drawBackground(ctx, theme);
+    if (theme.fireworks) {
+      BURSTS.forEach((burst) => drawBurst(ctx, burst));
+    }
+    drawCopy(ctx, input, theme);
+    const scoreBottom = drawScore(ctx, input, theme);
+    const awardsBottom = drawAwards(ctx, input.awards ?? [], photoByUrl, scoreBottom + 42, theme);
+    drawTeams(
+      ctx,
+      input,
+      photos,
+      awardsBottom == null ? scoreBottom + 28 : awardsBottom + 36,
+      theme,
+    );
 
     return await canvasToBlob(canvas);
   } finally {
@@ -121,26 +389,59 @@ export async function drawWinningTeamPoster(
   }
 }
 
-function drawBackground(ctx: CanvasRenderingContext2D) {
+function drawBackground(ctx: CanvasRenderingContext2D, theme: PosterTheme) {
   const gradient = ctx.createLinearGradient(0, 0, 0, POSTER_SIZE);
-  gradient.addColorStop(0, "#101d56");
-  gradient.addColorStop(0.5, "#0c1433");
-  gradient.addColorStop(1, "#070b16");
+  gradient.addColorStop(0, theme.background[0]);
+  gradient.addColorStop(0.5, theme.background[1]);
+  gradient.addColorStop(1, theme.background[2]);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, POSTER_SIZE, POSTER_SIZE);
 
-  const vignette = ctx.createRadialGradient(
-    POSTER_SIZE / 2,
-    POSTER_SIZE / 2,
-    180,
-    POSTER_SIZE / 2,
-    POSTER_SIZE / 2,
-    720,
-  );
-  vignette.addColorStop(0, "rgba(0,0,0,0)");
-  vignette.addColorStop(1, "rgba(0,0,0,0.38)");
-  ctx.fillStyle = vignette;
-  ctx.fillRect(0, 0, POSTER_SIZE, POSTER_SIZE);
+  if (theme.vignette) {
+    const vignette = ctx.createRadialGradient(
+      POSTER_SIZE / 2,
+      POSTER_SIZE / 2,
+      180,
+      POSTER_SIZE / 2,
+      POSTER_SIZE / 2,
+      720,
+    );
+    vignette.addColorStop(0, "rgba(0,0,0,0)");
+    vignette.addColorStop(1, theme.vignette);
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, POSTER_SIZE, POSTER_SIZE);
+  }
+
+  if (theme.pitch) {
+    drawPitch(ctx, theme);
+  }
+
+  if (theme.frame) {
+    drawFrame(ctx, theme);
+  }
+}
+
+function drawPitch(ctx: CanvasRenderingContext2D, theme: PosterTheme) {
+  const inset = 36;
+  ctx.save();
+  ctx.strokeStyle = theme.pitchLine;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(inset, inset, POSTER_SIZE - inset * 2, POSTER_SIZE - inset * 2);
+  ctx.beginPath();
+  ctx.moveTo(POSTER_SIZE / 2, inset);
+  ctx.lineTo(POSTER_SIZE / 2, POSTER_SIZE - inset);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawFrame(ctx: CanvasRenderingContext2D, theme: PosterTheme) {
+  ctx.save();
+  ctx.strokeStyle = theme.accent;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(28, 28, POSTER_SIZE - 56, POSTER_SIZE - 56);
+  ctx.lineWidth = 1;
+  ctx.strokeRect(40, 40, POSTER_SIZE - 80, POSTER_SIZE - 80);
+  ctx.restore();
 }
 
 function drawBurst(ctx: CanvasRenderingContext2D, burst: BurstSpec) {
@@ -178,7 +479,7 @@ function drawBurst(ctx: CanvasRenderingContext2D, burst: BurstSpec) {
   ctx.globalAlpha = 1;
 }
 
-function drawCopy(ctx: CanvasRenderingContext2D, input: WinningTeamPosterInput) {
+function drawCopy(ctx: CanvasRenderingContext2D, input: WinningTeamPosterInput, theme: PosterTheme) {
   const maxWidth = POSTER_SIZE - 128;
   const isDraw = input.winnerId === "draw";
   const headline = isDraw
@@ -190,55 +491,55 @@ function drawCopy(ctx: CanvasRenderingContext2D, input: WinningTeamPosterInput) 
 
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  ctx.fillStyle = "#fbbf24";
+  ctx.fillStyle = theme.brand;
   ctx.font = `700 26px ${FONT}`;
   ctx.fillText("OLLYO FC", POSTER_SIZE / 2, 48);
 
-  ctx.fillStyle = "rgba(255,255,255,0.78)";
+  ctx.fillStyle = theme.title;
   ctx.font = `500 26px ${FONT}`;
   const titleLines = wrapText(ctx, input.title, maxWidth).slice(0, 2);
   titleLines.forEach((line, index) => {
     ctx.fillText(line, POSTER_SIZE / 2, 90 + index * 32);
   });
 
-  ctx.fillStyle = "rgba(255,255,255,0.55)";
+  ctx.fillStyle = theme.meta;
   ctx.font = `500 22px ${FONT}`;
   ctx.fillText(input.dateLabel, POSTER_SIZE / 2, 90 + titleLines.length * 32 + 10);
 
   const teamTop = 90 + titleLines.length * 32 + 44;
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = theme.headline;
   const teamSize = fitText(ctx, headline, maxWidth, isDraw ? 72 : 56, 32, 800);
   ctx.font = `800 ${teamSize}px ${FONT}`;
   ctx.fillText(headline, POSTER_SIZE / 2, teamTop);
 
-  ctx.fillStyle = "#fbbf24";
+  ctx.fillStyle = theme.accent;
   const subSize = isDraw ? fitText(ctx, subline, maxWidth, 28, 16, 700) : 40;
   ctx.font = `${isDraw ? 700 : 800} ${subSize}px ${FONT}`;
   ctx.fillText(subline, POSTER_SIZE / 2, teamTop + teamSize + 8);
 }
 
-function drawScore(ctx: CanvasRenderingContext2D, input: WinningTeamPosterInput) {
+function drawScore(ctx: CanvasRenderingContext2D, input: WinningTeamPosterInput, theme: PosterTheme) {
   const y = 300;
   const radius = 56;
   const leftX = POSTER_SIZE / 2 - 210;
   const rightX = POSTER_SIZE / 2 + 210;
 
   const isDraw = input.winnerId === "draw";
-  drawScoreCircle(ctx, leftX, y, radius, input.scoreA, isDraw || input.winnerId === "a");
-  drawScoreCircle(ctx, rightX, y, radius, input.scoreB, isDraw || input.winnerId === "b");
+  drawScoreCircle(ctx, leftX, y, radius, input.scoreA, isDraw || input.winnerId === "a", theme);
+  drawScoreCircle(ctx, rightX, y, radius, input.scoreB, isDraw || input.winnerId === "b", theme);
 
-  ctx.fillStyle = "rgba(255,255,255,0.7)";
+  ctx.fillStyle = theme.dash;
   ctx.font = `700 36px ${FONT}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText("–", POSTER_SIZE / 2, y);
 
   ctx.textBaseline = "top";
-  ctx.fillStyle = isDraw || input.winnerId === "a" ? "#fbbf24" : "rgba(255,255,255,0.85)";
+  ctx.fillStyle = isDraw || input.winnerId === "a" ? theme.accent : theme.mutedName;
   ctx.font = `700 22px ${FONT}`;
   ctx.fillText(truncateText(ctx, input.teamNameA, 360), leftX, y + radius + 14);
 
-  ctx.fillStyle = isDraw || input.winnerId === "b" ? "#fbbf24" : "rgba(255,255,255,0.85)";
+  ctx.fillStyle = isDraw || input.winnerId === "b" ? theme.accent : theme.mutedName;
   ctx.fillText(truncateText(ctx, input.teamNameB, 360), rightX, y + radius + 14);
 
   return y + radius + 14 + 24;
@@ -251,17 +552,18 @@ function drawScoreCircle(
   radius: number,
   value: number,
   winner: boolean,
+  theme: PosterTheme,
 ) {
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.fillStyle = winner ? "rgba(251,191,36,0.16)" : "rgba(255,255,255,0.08)";
+  ctx.fillStyle = winner ? theme.scoreFill : theme.scoreFillMuted;
   ctx.fill();
 
   ctx.lineWidth = winner ? 8 : 4;
-  ctx.strokeStyle = winner ? "#fbbf24" : "rgba(255,255,255,0.28)";
+  ctx.strokeStyle = winner ? theme.scoreRing : theme.scoreRingMuted;
   ctx.stroke();
 
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = theme.scoreText;
   ctx.font = `800 52px ${FONT}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -339,6 +641,7 @@ function drawAwardRow(
   row: AwardPortrait[],
   photoByUrl: Map<string, HTMLImageElement | null>,
   y: number,
+  theme: PosterTheme,
 ) {
   const nameFont = `600 16px ${FONT}`;
   const titleFont = `700 15px ${FONT}`;
@@ -353,17 +656,17 @@ function drawAwardRow(
     const photo = photoByUrl.get(item.winner.photoURL?.trim() ?? "") ?? null;
 
     if (photo) {
-      drawCircleImage(ctx, photo, cx, cy, size / 2 - 1);
+      drawCircleImage(ctx, photo, cx, cy, size / 2 - 1, theme);
     } else {
-      drawInitialCircle(ctx, cx, cy, size / 2 - 1, item.winner.displayName);
+      drawInitialCircle(ctx, cx, cy, size / 2 - 1, item.winner.displayName, theme);
     }
 
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = theme.awardName;
     ctx.font = nameFont;
     ctx.fillText(item.name, cx, y + band + 8);
-    ctx.fillStyle = "#fbbf24";
+    ctx.fillStyle = theme.accent;
     ctx.font = titleFont;
     item.titleLines.forEach((line, lineIndex) => {
       ctx.fillText(line, cx, y + band + 28 + lineIndex * 18);
@@ -378,6 +681,7 @@ function drawAwards(
   awards: WinningTeamPosterAward[],
   photoByUrl: Map<string, HTMLImageElement | null>,
   top: number,
+  theme: PosterTheme,
 ): number | null {
   const portraits = awards.flatMap((award) => {
     const title = award.title.trim();
@@ -415,7 +719,7 @@ function drawAwards(
   let y = top;
 
   for (const row of layoutAwardRows(items)) {
-    y = drawAwardRow(ctx, row, photoByUrl, y);
+    y = drawAwardRow(ctx, row, photoByUrl, y, theme);
   }
 
   return y;
@@ -426,6 +730,7 @@ function drawTeams(
   input: WinningTeamPosterInput,
   photos: Array<HTMLImageElement | null>,
   startY: number,
+  theme: PosterTheme,
 ) {
   const pad = 36;
   const gap = 24;
@@ -448,7 +753,7 @@ function drawTeams(
     rowH = avatar + nameH + rowGap;
   }
 
-  ctx.strokeStyle = "rgba(255,255,255,0.12)";
+  ctx.strokeStyle = theme.divider;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(POSTER_SIZE / 2, startY - 16);
@@ -464,6 +769,7 @@ function drawTeams(
     startY,
     avatar,
     rowH,
+    theme,
   );
   drawTeamPlayers(
     ctx,
@@ -474,6 +780,7 @@ function drawTeams(
     startY,
     avatar,
     rowH,
+    theme,
   );
 }
 
@@ -486,6 +793,7 @@ function drawTeamPlayers(
   startY: number,
   maxAvatar: number,
   rowH: number,
+  theme: PosterTheme,
 ) {
   if (!players.length) {
     return;
@@ -512,9 +820,9 @@ function drawTeamPlayers(
       const x = startX + col * (avatar + gapX);
 
       if (photo) {
-        drawCircleImage(ctx, photo, x, y, avatar / 2 - 2);
+        drawCircleImage(ctx, photo, x, y, avatar / 2 - 2, theme);
       } else {
-        drawInitialCircle(ctx, x, y, avatar / 2 - 2, player.displayName);
+        drawInitialCircle(ctx, x, y, avatar / 2 - 2, player.displayName, theme);
       }
 
       drawPlayerStatPills(
@@ -527,7 +835,7 @@ function drawTeamPlayers(
         gapX,
       );
 
-      ctx.fillStyle = "rgba(255,255,255,0.82)";
+      ctx.fillStyle = theme.playerName;
       ctx.font = `600 16px ${FONT}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
@@ -776,6 +1084,7 @@ function drawCircleImage(
   x: number,
   y: number,
   radius: number,
+  theme: PosterTheme,
 ) {
   ctx.save();
   ctx.beginPath();
@@ -790,7 +1099,7 @@ function drawCircleImage(
   ctx.drawImage(image, x - width / 2, y - height / 2, width, height);
   ctx.restore();
 
-  ctx.strokeStyle = "rgba(255,255,255,0.4)";
+  ctx.strokeStyle = theme.photoRing;
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
@@ -803,16 +1112,17 @@ function drawInitialCircle(
   y: number,
   radius: number,
   name: string,
+  theme: PosterTheme,
 ) {
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.fillStyle = "#1e2a55";
+  ctx.fillStyle = theme.initialFill;
   ctx.fill();
-  ctx.strokeStyle = "rgba(251,191,36,0.55)";
+  ctx.strokeStyle = theme.initialRing;
   ctx.lineWidth = 3;
   ctx.stroke();
 
-  ctx.fillStyle = "#fff7ed";
+  ctx.fillStyle = theme.initialText;
   ctx.font = `700 ${Math.round(radius * 0.9)}px ${FONT}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
