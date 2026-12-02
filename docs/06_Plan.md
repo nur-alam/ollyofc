@@ -66,6 +66,12 @@ When you finish a step, check its box in this file in the same change. New work 
 - [x] The leaderboard info popover explains defender points. The profile stats card shows "Defender goals" and "Defender assists" when above zero.
 - [x] The awards card says match points on a game created with `scoringVersion` 3, and goals, then assists on a game stamped `2` or with no version.
 - [x] The leaderboard info popover explains the 0.5 win bonus. The profile stats card shows "Win bonus" when it is above zero.
+- [x] The result poster shows each player's assists beside a boot at the bottom-left of the photo and goals beside a ball at the bottom-right. A count of zero is left off, so the numbers sit clear of the face.
+- [x] Poster players in a row sit further apart, and a player's goal and assist badges have a clear gap between them.
+- [x] The result poster lists match awards under the score as a centered row of portraits. MVP is first. Each winner is a round photo, their name, and the award under the name.
+- [x] On the result poster the MVP portrait is in the middle of the award row, and that photo is a little larger than the other award photos. The whole award row is centered.
+- [x] The result poster pulls the score circles closer to the headline and leaves more space above and below the award portraits.
+- [x] The result poster score circles sit a little higher and use a 56px radius. The numbers inside stay the same size. The circles, with their numbers and the dash, are 3 pixels higher than the team names under them.
 
 ## Phase 4: Edge-case tests
 

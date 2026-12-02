@@ -13,6 +13,8 @@ import { useUserMap } from "@/features/players/player.hooks";
 import {
   formatGameDate,
   getGameDisplayTitle,
+  getExtraAwards,
+  getGameMvp,
   getGameScore,
   getPlayerGoalCounts,
   getResultWinner,
@@ -54,28 +56,73 @@ export function WinningTeamPosterDialog({
   const usersById = useUserMap();
   const title = getGameDisplayTitle(game);
   const dateLabel = formatGameDate(game);
-  const goalsByPlayer = new Map(
-    getPlayerGoalCounts(game.result?.goals ?? []).map((tally) => [
-      tally.scorerId,
-      tally.count,
-    ]),
+  const talliesByPlayer = new Map(
+    getPlayerGoalCounts(game.result?.goals ?? []).map((tally) => [tally.scorerId, tally]),
   );
-  const toPosterPlayer = (participant: GameParticipant) => ({
-    displayName: participant.displayName,
-    photoURL:
-      usersById.get(participant.userId)?.photoURL?.trim() ||
-      participant.photoURL?.trim() ||
-      undefined,
-    goals: goalsByPlayer.get(participant.userId) ?? 0,
-  });
+  const toPosterPlayer = (participant: GameParticipant) => {
+    const tally = talliesByPlayer.get(participant.userId);
+
+    return {
+      displayName: participant.displayName,
+      photoURL:
+        usersById.get(participant.userId)?.photoURL?.trim() ||
+        participant.photoURL?.trim() ||
+        undefined,
+      goals: tally?.count ?? 0,
+      assists: tally?.assists ?? 0,
+    };
+  };
   const playersA = sortTeamPlayers(
     participants.filter((participant) => isParticipantOnTeam(participant, "a")),
   ).map(toPosterPlayer);
   const playersB = sortTeamPlayers(
     participants.filter((participant) => isParticipantOnTeam(participant, "b")),
   ).map(toPosterPlayer);
+  const profilePositions = new Map(
+    participants.map((participant) => [
+      participant.userId,
+      usersById.get(participant.userId)?.position,
+    ]),
+  );
+  const mvp = getGameMvp(game, participants, profilePositions);
+  const toAwardWinner = (player: { playerId: string; playerName: string }) => {
+    const participant = participants.find((item) => item.userId === player.playerId);
+
+    return {
+      displayName: player.playerName,
+      photoURL:
+        usersById.get(player.playerId)?.photoURL?.trim() ||
+        participant?.photoURL?.trim() ||
+        undefined,
+    };
+  };
+  const awards = [
+    ...(mvp.players.length
+      ? [
+          {
+            title: mvp.players.length > 1 ? "MVPs" : "MVP",
+            winners: mvp.players.map(toAwardWinner),
+          },
+        ]
+      : []),
+    ...getExtraAwards(game.result?.awards)
+      .filter((award) => award.players.length > 0)
+      .map((award) => ({
+        title: award.title,
+        winners: award.players.map(toAwardWinner),
+      })),
+  ];
   const playerKey = [...playersA, ...playersB]
-    .map((player) => `${player.displayName}:${player.photoURL ?? ""}:${player.goals}`)
+    .map(
+      (player) =>
+        `${player.displayName}:${player.photoURL ?? ""}:${player.goals}:${player.assists}`,
+    )
+    .join("|");
+  const awardKey = awards
+    .map(
+      (award) =>
+        `${award.title}:${award.winners.map((winner) => `${winner.displayName}:${winner.photoURL ?? ""}`).join(",")}`,
+    )
     .join("|");
   const canShare = useMemo(() => (file ? canSharePosterFile(file) : false), [file]);
 
@@ -100,6 +147,7 @@ export function WinningTeamPosterDialog({
       winnerId,
       playersA,
       playersB,
+      awards,
     })
       .then((blob) => {
         objectUrl = URL.createObjectURL(blob);
@@ -129,7 +177,7 @@ export function WinningTeamPosterDialog({
         URL.revokeObjectURL(objectUrl);
       }
     };
-  }, [open, winnerId, teamNameA, teamNameB, score.a, score.b, fileName, title, dateLabel, playerKey]);
+  }, [open, winnerId, teamNameA, teamNameB, score.a, score.b, fileName, title, dateLabel, playerKey, awardKey]);
 
   if (!open) {
     return null;
