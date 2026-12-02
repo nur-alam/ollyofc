@@ -116,6 +116,8 @@ Actions by state:
 | Payment UI | Hidden until the match has ended | Hidden until the match has ended | Shown when `paymentInfo` is set | Hidden |
 | Winning-team poster | After a winner exists | After a winner exists | Yes | No |
 
+When the poster is open, staff pick one of ten templates. Download and share use that template.
+
 Goal kinds:
 
 - Player goal: credits `scorerId` and optional `assistId`.
