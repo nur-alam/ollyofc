@@ -75,6 +75,7 @@ When you finish a step, check its box in this file in the same change. New work 
 - [x] The result poster score circles sit a little higher and use a 56px radius. The numbers inside stay the same size. The circles, with their numbers and the dash, are 3 pixels higher than the team names under them.
 - [x] The result poster has Night, Pitch, and Card templates. Choosing one redraws the image for download and share.
 - [x] The result poster offers ten templates: Night, Pitch, Card, Dusk, Ocean, Royal, Ink, Rose, Sky, and Slate.
+- [x] The games list shows a number on each row. Page 2 continues from 11.
 
 ## Phase 4: Edge-case tests
 
