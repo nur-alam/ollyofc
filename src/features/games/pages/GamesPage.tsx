@@ -33,13 +33,16 @@ import {
 
 const GAMES_PAGE_SIZE = 10;
 
-function GameRowContent({ game }: { game: Game }) {
+function GameRowContent({ game, number }: { game: Game; number: number }) {
   const canOpen = game.status !== "cancelled";
   const score = getGameScore(game);
   const showScore = canShowGameResult(game);
 
   return (
-    <div className="flex items-center gap-4 p-4">
+    <div className="flex items-start gap-3 p-4 sm:gap-4">
+      <span className="mt-0.5 w-7 shrink-0 text-right text-sm tabular-nums text-muted-foreground">
+        {number}
+      </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <p className="font-medium">{getGameDisplayTitle(game)}</p>
@@ -55,7 +58,7 @@ function GameRowContent({ game }: { game: Game }) {
         )}
       </div>
       {canOpen && (
-        <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
+        <ChevronRightIcon className="mt-1 size-4 shrink-0 text-muted-foreground" />
       )}
     </div>
   );
@@ -186,8 +189,9 @@ export function GamesPage() {
           </p>
         ) : games.length ? (
           <ul className="divide-y">
-            {visibleGames.map((game) => {
+            {visibleGames.map((game, index) => {
               const canOpen = game.status !== "cancelled";
+              const number = start + index + 1;
 
               return (
                 <li key={game.id} className="flex items-stretch">
@@ -198,11 +202,11 @@ export function GamesPage() {
                         "min-w-0 flex-1 text-inherit no-underline transition-colors hover:bg-muted/60",
                       )}
                     >
-                      <GameRowContent game={game} />
+                      <GameRowContent game={game} number={number} />
                     </Link>
                   ) : (
                     <div className="min-w-0 flex-1">
-                      <GameRowContent game={game} />
+                      <GameRowContent game={game} number={number} />
                     </div>
                   )}
                   {isStaff && (
