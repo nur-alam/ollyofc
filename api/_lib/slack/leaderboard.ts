@@ -53,8 +53,22 @@ function careerPoints(
   );
 }
 
-function playerFromDocument(document: UserDocument): LeaderboardPlayer {
-  const stats = document.fields?.stats?.mapValue?.fields;
+function currentBangladeshYear() {
+  return Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Dhaka",
+      year: "numeric",
+    }).format(new Date()),
+  );
+}
+
+function playerFromDocument(
+  document: UserDocument,
+  year: number,
+): LeaderboardPlayer {
+  const stats =
+    document.fields?.statsByYear?.mapValue?.fields?.[String(year)]?.mapValue
+      ?.fields;
   const goals = statNumber(stats, "goals");
   const assists = statNumber(stats, "assists");
   const awards = awardTotal(stats?.awards);
@@ -82,7 +96,7 @@ function playerFromDocument(document: UserDocument): LeaderboardPlayer {
   };
 }
 
-async function listPlayers(projectId: string) {
+async function listPlayers(projectId: string, year: number) {
   const players: LeaderboardPlayer[] = [];
   let pageToken = "";
   let pages = 0;
@@ -105,7 +119,7 @@ async function listPlayers(projectId: string) {
     }
 
     for (const document of page.data.documents ?? []) {
-      players.push(playerFromDocument(document));
+      players.push(playerFromDocument(document, year));
     }
 
     pageToken = page.data.nextPageToken ?? "";
@@ -116,19 +130,22 @@ async function listPlayers(projectId: string) {
 
 let cached:
   | {
+      year: number;
       expiresAt: number;
       body: ReturnType<typeof leaderboardMessage>;
     }
   | undefined;
 
 export async function slackLeaderboardMessage() {
-  if (cached && cached.expiresAt > Date.now()) {
+  const year = currentBangladeshYear();
+
+  if (cached && cached.year === year && cached.expiresAt > Date.now()) {
     return cached.body;
   }
 
-  const players = await listPlayers(await googleProjectId());
-  const body = leaderboardMessage(players);
-  cached = { expiresAt: Date.now() + 60_000, body };
+  const players = await listPlayers(await googleProjectId(), year);
+  const body = leaderboardMessage(players, year);
+  cached = { year, expiresAt: Date.now() + 60_000, body };
 
   return body;
 }

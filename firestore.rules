@@ -25,10 +25,11 @@ service cloud.firestore {
     }
 
     // Finishing or editing a game rewrites career totals for everyone who played.
+    // statsByYear holds the same totals split by Bangladesh calendar year.
     // statGames may still be deleted from older user documents.
     function isPlayerStatsUpdate() {
       return request.resource.data.diff(resource.data).affectedKeys()
-        .hasOnly(['stats', 'statGames', 'updatedAt']);
+        .hasOnly(['stats', 'statsByYear', 'statGames', 'updatedAt']);
     }
 
     function isStaffUserCreate() {

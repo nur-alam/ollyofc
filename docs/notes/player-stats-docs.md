@@ -74,14 +74,24 @@ On a game created with `scoringVersion: 3`, a player whose result is a win and w
 
 The bonus is computed inside `buildGameStatContributions`, so the same sync that already rewrites career stats also keeps it current. Adding a goal or an assist, giving any award (MVP, best defender, most saves, or a custom title), or changing the winner removes it. Taking that award or goal away puts it back. A player who played both sides is a winner when the match has a winner, so they can earn it when they have nothing else. A draw pays nobody. A guest is skipped. Each game contributes at most one, and a repeat sync with the same contribution writes nothing.
 
+## Yearly totals
+
+Each finished game also writes the same contribution into `users/{id}.statsByYear`, keyed by the Bangladesh calendar year of `games.date`. All-time `stats` stays the career total. A year with no finished games is omitted. The year last credited is stored on `games/{id}.statsApplied.year`, so a later date edit can move the contribution from one year to another.
+
+Old completed games have no `statsApplied.year` until an admin rebuilds player stats. Until that rebuild, yearly buckets stay empty or incomplete. All-time `stats` stays correct. The rebuild walks every completed game, fills `statsByYear`, and stamps `statsApplied.year`.
+
 ## Leaderboard
 
-Sort in `compareLeaderboard`:
+The default board is the current Bangladesh year, ranked by points. A visitor can switch to another year or to all-time. A year ranks `statsByYear`. All-time ranks `stats`. A second picker ranks that same scope by goals or by assists.
 
-1. `stats.points` descending
+Sort in `compareLeaderboard` for All:
+
+1. points descending
 2. Award total descending
 3. Win rate descending (`wins / games`)
 
-Players still level on all three share a rank (`1, 2, 2, 4`). Name order is only so the list stays stable. It is not a ranking key. Only players with `stats.games > 0` appear.
+Goals sorts by goals descending. Assists sorts by assists descending. Players still level on the ranked stats share a rank (`1, 2, 2, 4`). Name order is only so the list stays stable. It is not a ranking key. Only players with at least one finished game in the selected scope appear.
 
-Columns: rank, player name, goals, assists, awards (the total), win rate, total points. The page subtitle says the board is ranked by points, then awards, then win rate.
+On All, columns are rank, player name, games, goals, assists, awards (the total), win rate, and total points. On Goals the columns are rank, player, games, goals, and points from goals only: `(goals × 30 + defenderGoals × 10) / 10`. On Assists the columns are rank, player, games, assists, and points from assists only: `(assists × 17 + defenderAssists × 3) / 10`. Those numbers belong to the selected year, or to all-time. The page subtitle says how the board is ranked.
+
+Slack `/ollyofc-leaderboard` posts the current year only.

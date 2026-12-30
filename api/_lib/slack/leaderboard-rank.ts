@@ -110,13 +110,14 @@ function leaderboardLines(players: RankedPlayer[]) {
   );
 }
 
-export function leaderboardMessage(players: LeaderboardPlayer[]) {
+export function leaderboardMessage(players: LeaderboardPlayer[], year: number) {
   const ranked = rankLeaderboard(players);
+  const title = `${year} Leaderboard`;
 
   if (ranked.length === 0) {
     return {
       response_type: "in_channel" as const,
-      text: "Nobody has played a finished game yet.",
+      text: `Nobody played a finished game in ${year}.`,
     };
   }
 
@@ -138,11 +139,11 @@ export function leaderboardMessage(players: LeaderboardPlayer[]) {
 
   return {
     response_type: "in_channel" as const,
-    text: `Leaderboard\n${lines.join("\n")}\n${BOARD_URL}`.slice(0, 3000),
+    text: `${title}\n${lines.join("\n")}\n${BOARD_URL}`.slice(0, 3000),
     blocks: [
       {
         type: "header",
-        text: { type: "plain_text", text: "Leaderboard" },
+        text: { type: "plain_text", text: title },
       },
       {
         type: "context",

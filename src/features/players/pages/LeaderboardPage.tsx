@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,13 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Table,
   TableBody,
   TableCell,
@@ -20,7 +27,23 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { buildLeaderboard } from "@/features/players/leaderboard";
+import {
+  buildLeaderboard,
+  currentLeaderboardYear,
+  LEADERBOARD_RANK_OPTIONS,
+  leaderboardColumnCount,
+  leaderboardDisplayPoints,
+  leaderboardEmptyCopy,
+  leaderboardRankLabel,
+  leaderboardRankParam,
+  leaderboardScopeParam,
+  leaderboardSortCopy,
+  leaderboardYears,
+  parseLeaderboardRankBy,
+  parseLeaderboardScope,
+  usersForLeaderboard,
+  type LeaderboardRankBy,
+} from "@/features/players/leaderboard";
 import { useSquad } from "@/features/players/player.hooks";
 import { cn } from "@/lib/utils";
 import { getAwardTotal } from "@/types/game";
@@ -48,7 +71,7 @@ function formatWinRate(stats: PlayerStatTotals) {
   return `${Math.round((stats.wins / stats.games) * 100)}%`;
 }
 
-function PointsInfo() {
+function PointsInfo({ rankBy }: { rankBy: LeaderboardRankBy }) {
   return (
     <Popover>
       <PopoverTrigger
@@ -68,41 +91,83 @@ function PointsInfo() {
         <PopoverHeader>
           <PopoverTitle>How points work</PopoverTitle>
           <PopoverDescription>
-            Points come from finished games. Awards include MVP.
+            {rankBy === "goals"
+              ? "This board counts points from goals only."
+              : rankBy === "assists"
+                ? "This board counts points from assists only."
+                : "Points come from finished games. Awards include MVP."}
           </PopoverDescription>
         </PopoverHeader>
-        <ul className="space-y-1 text-sm">
-          <li>1 goal = 3 points</li>
-          <li>1 assist = 1.7 points</li>
-          <li>1 award = 2 points</li>
-          <li>1 goal as a defender = 4 points</li>
-          <li>1 assist as a defender = 2 points</li>
-          <li>A win with no goals, assists, or awards = 0.5 points</li>
-        </ul>
-        <p className="text-sm">
-          Total points = (Goals × 3) + (Assists × 1.7) + (Awards × 2), with
-          defender goals at 4 and defender assists at 2. A winning player who
-          scored nothing else gets 0.5 instead.
-        </p>
-        <p className="text-sm text-muted-foreground">
-          5 goals, 4 assists, and 2 awards = 15 + 6.8 + 4 = 25.8 points.
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Defender points use the position a player had in that match, not
-          their profile. They apply to matches played after this rule started.
-          Earlier matches keep 3 and 1.7. The 0.5 win bonus applies to matches
-          created after it started. A goal, an assist, or any award replaces it.
-        </p>
+        {rankBy === "goals" ? (
+          <>
+            <ul className="space-y-1 text-sm">
+              <li>1 goal = 3 points</li>
+              <li>1 goal as a defender = 4 points</li>
+            </ul>
+            <p className="text-sm text-muted-foreground">
+              Assists, awards, and the win bonus are left out. Defender goals
+              use the position a player had in that match.
+            </p>
+          </>
+        ) : rankBy === "assists" ? (
+          <>
+            <ul className="space-y-1 text-sm">
+              <li>1 assist = 1.7 points</li>
+              <li>1 assist as a defender = 2 points</li>
+            </ul>
+            <p className="text-sm text-muted-foreground">
+              Goals, awards, and the win bonus are left out. Defender assists
+              use the position a player had in that match.
+            </p>
+          </>
+        ) : (
+          <>
+            <ul className="space-y-1 text-sm">
+              <li>1 goal = 3 points</li>
+              <li>1 assist = 1.7 points</li>
+              <li>1 award = 2 points</li>
+              <li>1 goal as a defender = 4 points</li>
+              <li>1 assist as a defender = 2 points</li>
+              <li>A win with no goals, assists, or awards = 0.5 points</li>
+            </ul>
+            <p className="text-sm">
+              Total points = (Goals × 3) + (Assists × 1.7) + (Awards × 2), with
+              defender goals at 4 and defender assists at 2. A winning player who
+              scored nothing else gets 0.5 instead.
+            </p>
+            <p className="text-sm text-muted-foreground">
+              5 goals, 4 assists, and 2 awards = 15 + 6.8 + 4 = 25.8 points.
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Defender points use the position a player had in that match, not
+              their profile. They apply to matches played after this rule started.
+              Earlier matches keep 3 and 1.7. The 0.5 win bonus applies to matches
+              created after it started. A goal, an assist, or any award replaces it.
+            </p>
+          </>
+        )}
         <div className="space-y-1 text-sm">
           <p className="font-medium">Ranking</p>
-          <ol className="list-decimal space-y-1 pl-4 text-muted-foreground">
-            <li>Highest points</li>
-            <li>If tied, more awards</li>
-            <li>If still tied, higher win rate</li>
-          </ol>
-          <p className="text-muted-foreground">
-            Players level on all three share a rank.
-          </p>
+          {rankBy === "goals" ? (
+            <p className="text-muted-foreground">
+              Highest goals first. Players with the same goals share a rank.
+            </p>
+          ) : rankBy === "assists" ? (
+            <p className="text-muted-foreground">
+              Highest assists first. Players with the same assists share a rank.
+            </p>
+          ) : (
+            <>
+              <ol className="list-decimal space-y-1 pl-4 text-muted-foreground">
+                <li>Highest points</li>
+                <li>If tied, more awards</li>
+                <li>If still tied, higher win rate</li>
+              </ol>
+              <p className="text-muted-foreground">
+                Players level on all three share a rank.
+              </p>
+            </>
+          )}
         </div>
       </PopoverContent>
     </Popover>
@@ -128,18 +193,124 @@ function RankBadge({ rank }: { rank: number }) {
 
 export function LeaderboardPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { allUsers, loading, errorMessage } = useSquad(allPlayers);
-  const rows = useMemo(() => buildLeaderboard(allUsers), [allUsers]);
+  const currentYear = currentLeaderboardYear();
+  const yearParam = searchParams.get("year");
+  const rankParam = searchParams.get("rank");
+  const scope = useMemo(
+    () => parseLeaderboardScope(yearParam, currentYear),
+    [yearParam, currentYear],
+  );
+  const rankBy = parseLeaderboardRankBy(rankParam);
+  const years = useMemo(() => {
+    const listed = leaderboardYears(allUsers, currentYear);
+
+    if (scope.kind === "year" && !listed.includes(scope.year)) {
+      return [...listed, scope.year].sort((left, right) => right - left);
+    }
+
+    return listed;
+  }, [allUsers, currentYear, scope]);
+  const rows = useMemo(
+    () => buildLeaderboard(usersForLeaderboard(allUsers, scope), rankBy),
+    [allUsers, scope, rankBy],
+  );
+  const scopeValue = scope.kind === "all" ? "all" : String(scope.year);
+  const columnCount = leaderboardColumnCount(rankBy);
 
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-6">
-      <div className="min-w-0">
-        <h1 className="text-2xl font-bold tracking-tight">Leaderboard</h1>
-        <div className="flex gap-2">
-          <p className="text-muted-foreground">
-            Ranked by points, then awards, then win rate
-          </p>
-          <PointsInfo />
+      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight">Leaderboard</h1>
+          <div className="flex gap-2">
+            <p className="text-muted-foreground">
+              {scope.kind === "all"
+                ? `All-time, ${leaderboardSortCopy(rankBy)}`
+                : `${scope.year}, ${leaderboardSortCopy(rankBy)}`}
+            </p>
+            <PointsInfo rankBy={rankBy} />
+          </div>
+        </div>
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          <Select
+            value={scopeValue}
+            onValueChange={(value) => {
+              if (!value) {
+                return;
+              }
+
+              const next = parseLeaderboardScope(value, currentYear);
+              const param = leaderboardScopeParam(next, currentYear);
+
+              setSearchParams(
+                (current) => {
+                  const nextParams = new URLSearchParams(current);
+
+                  if (param) {
+                    nextParams.set("year", param);
+                  } else {
+                    nextParams.delete("year");
+                  }
+
+                  return nextParams;
+                },
+                { replace: true },
+              );
+            }}
+          >
+            <SelectTrigger className="w-full sm:w-40" aria-label="Leaderboard year">
+              <SelectValue>
+                {scope.kind === "all" ? "All-time" : String(scope.year)}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {years.map((year) => (
+                <SelectItem key={year} value={String(year)}>
+                  {year}
+                </SelectItem>
+              ))}
+              <SelectItem value="all">All-time</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select
+            value={rankBy}
+            onValueChange={(value) => {
+              if (!value) {
+                return;
+              }
+
+              const next = parseLeaderboardRankBy(value);
+              const param = leaderboardRankParam(next);
+
+              setSearchParams(
+                (current) => {
+                  const nextParams = new URLSearchParams(current);
+
+                  if (param) {
+                    nextParams.set("rank", param);
+                  } else {
+                    nextParams.delete("rank");
+                  }
+
+                  return nextParams;
+                },
+                { replace: true },
+              );
+            }}
+          >
+            <SelectTrigger className="w-full sm:w-36" aria-label="Leaderboard ranking">
+              <SelectValue>{leaderboardRankLabel(rankBy)}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {LEADERBOARD_RANK_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
@@ -152,17 +323,28 @@ export function LeaderboardPage() {
               <TableHead className="w-12">#</TableHead>
               <TableHead>Player</TableHead>
               <TableHead className="text-center">Games</TableHead>
-              <TableHead className="text-center">Goals</TableHead>
-              <TableHead className="text-center">Assists</TableHead>
-              <TableHead className="text-center">Awards</TableHead>
-              <TableHead className="text-center">Win rate</TableHead>
+              {rankBy !== "assists" ? (
+                <TableHead className="text-center">Goals</TableHead>
+              ) : null}
+              {rankBy !== "goals" ? (
+                <TableHead className="text-center">Assists</TableHead>
+              ) : null}
+              {rankBy === "all" ? (
+                <>
+                  <TableHead className="text-center">Awards</TableHead>
+                  <TableHead className="text-center">Win rate</TableHead>
+                </>
+              ) : null}
               <TableHead className="text-center">Points</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
+                <TableCell
+                  colSpan={columnCount}
+                  className="py-8 text-center text-muted-foreground"
+                >
                   Loading leaderboard...
                 </TableCell>
               </TableRow>
@@ -206,27 +388,38 @@ export function LeaderboardPage() {
                   <TableCell className="text-center tabular-nums">
                     {player.stats.games}
                   </TableCell>
-                  <TableCell className="text-center tabular-nums">
-                    {player.stats.goals}
-                  </TableCell>
-                  <TableCell className="text-center tabular-nums">
-                    {player.stats.assists}
-                  </TableCell>
-                  <TableCell className="text-center tabular-nums">
-                    {getAwardTotal(player.stats.awards)}
-                  </TableCell>
-                  <TableCell className="text-center tabular-nums">
-                    {formatWinRate(player.stats)}
-                  </TableCell>
+                  {rankBy !== "assists" ? (
+                    <TableCell className="text-center tabular-nums">
+                      {player.stats.goals}
+                    </TableCell>
+                  ) : null}
+                  {rankBy !== "goals" ? (
+                    <TableCell className="text-center tabular-nums">
+                      {player.stats.assists}
+                    </TableCell>
+                  ) : null}
+                  {rankBy === "all" ? (
+                    <>
+                      <TableCell className="text-center tabular-nums">
+                        {getAwardTotal(player.stats.awards)}
+                      </TableCell>
+                      <TableCell className="text-center tabular-nums">
+                        {formatWinRate(player.stats)}
+                      </TableCell>
+                    </>
+                  ) : null}
                   <TableCell className="text-center font-semibold tabular-nums">
-                    {formatCareerPoints(player.stats.points)}
+                    {formatCareerPoints(leaderboardDisplayPoints(player.stats, rankBy))}
                   </TableCell>
                 </TableRow>
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
-                  Nobody has played a finished game yet.
+                <TableCell
+                  colSpan={columnCount}
+                  className="py-8 text-center text-muted-foreground"
+                >
+                  {leaderboardEmptyCopy(scope)}
                 </TableCell>
               </TableRow>
             )}

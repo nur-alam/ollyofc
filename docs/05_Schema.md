@@ -41,7 +41,8 @@ Path: `users/{userId}`. Primary key `userId` is the Firebase Auth uid.
 | stats.draws | number | |
 | stats.awards | map of string to number | Keys such as `mvp`, `mostSaves`, `bestDefender`, or a camelCase custom title. |
 | stats.winBonus | number | Wins where the player had no goals, assists, or awards. Worth 0.5 each. Missing on older docs and read as 0. Only a game created with `scoringVersion` 3 adds one. |
-| stats.points | number | `(goals × 30 + assists × 17 + defenderGoals × 10 + defenderAssists × 3 + awardTotal × 20 + winBonus × 5) / 10`. A defender goal is 4, a defender assist is 2, and a win with nothing else is 0.5. |
+| stats.points | number | `(goals × 30 + assists × 17 + defenderGoals × 10 + defenderAssists × 3 + awardTotal × 20 + winBonus × 5) / 10`. A defender goal is 4, a defender assist is 2, and a win with nothing else is 0.5. All-time totals. |
+| statsByYear | map of year string to the same fields as `stats` | One Bangladesh calendar year of finished games. A year with no games is omitted. Missing on older docs and read as no yearly games. |
 | statGames | map of gameId to contribution | Legacy. Older docs may still have it. A stats write may delete it. |
 | createdAt | timestamp | |
 | updatedAt | timestamp | |
@@ -50,7 +51,7 @@ RLS:
 
 - Get and list: public.
 - Create: the signed-in user may create only their own id with `role: "user"`. Staff may create another user with `role: "user"`. Admin may create.
-- Update: admin may update anyone except their own role. Staff may update `displayName`, `email`, `position`, `isActive`, `photoURL`, `updatedAt`. Staff may update `stats`, `statGames`, and `updatedAt` when a game is finished or rebuilt. The owner may update their profile fields and cannot change `role`.
+- Update: admin may update anyone except their own role. Staff may update `displayName`, `email`, `position`, `isActive`, `photoURL`, `updatedAt`. Staff may update `stats`, `statsByYear`, `statGames`, and `updatedAt` when a game is finished or rebuilt. The owner may update their profile fields and cannot change `role`.
 - Delete: admin only.
 
 ### users/{userId}/fcmTokens/{tokenId}
@@ -109,6 +110,7 @@ Path: `games/{gameId}`. Primary key is the Firestore auto id.
 | startedAtMs | number | Optional. Clock start. |
 | scoringVersion | number | Optional. `2` is written when a game that has no version leaves `upcoming`, and means defender scoring with MVP still ranked by goals, then assists. `3` is written when a game is created, and means defender scoring with MVP ranked by match points. Leaving `upcoming` never raises `2` to `3`. Reopen and rebuild never add it. |
 | statsApplied.players | map of userId to contribution | What this game last added to each player's `stats`: `teamId`, `result`, `goals`, `assists`, `awards`, `defenderGoals` and `defenderAssists` when above 0, and `winBonus` when it is 1. |
+| statsApplied.year | number | Bangladesh calendar year this game last credited in `statsByYear`. Missing on a completed game until the dashboard rebuild or the next stats sync that can write the year. |
 | statsApplied.at | timestamp | |
 | kickoffReminderSentForMs | number | Optional. Dedupes the one-hour reminder. |
 | createdBy | string | Foreign key to `users`. |
@@ -251,8 +253,9 @@ No composite index is declared. Do not add a query that needs one unless `firest
 ## Invariants the schema must keep
 
 - Guests have no `users` row and no `stats`.
-- `stats` changes only when a game is completed, reopened, repaired by adding a player to a finished game, when awards change, when a game is deleted, or when an admin rebuilds.
-- `stats.points` is recomputed from the new totals in the same write.
+- `stats` and `statsByYear` change only when a game is completed, reopened, repaired by adding a player to a finished game, when awards change, when a completed game's date moves to another year, when a game is deleted, or when an admin rebuilds.
+- `stats.points` is recomputed from the new totals in the same write. Each `statsByYear` entry recomputes points from that year's counts.
+- After a rebuild, all-time `stats` equals the sum of every `statsByYear` entry.
 - An own goal never increments `stats.goals` for `ownGoalById`.
 - `stats.defenderGoals` and `stats.defenderAssists` grow only from a game with `scoringVersion` 2 or higher, and only for a participant whose `position` on that game is `defender`. A game without `scoringVersion` adds 0 to both, on every sync and rebuild.
 - `scoringVersion` `2` is written when a game with no version leaves `upcoming`. `3` is written when a game is created. Do not backfill either onto older games, and do not raise `2` to `3`.

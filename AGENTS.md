@@ -28,7 +28,7 @@ Copy `.env.example` to `.env` and fill in `VITE_FIREBASE_*`. Do not commit `.env
 
 The same `firestore.rules` and `storage.rules` apply to both databases. After rule changes: `firebase deploy --only firestore:rules`.
 
-Collections: `users/{uid}` (role, profile, `stats`), `users/{uid}/fcmTokens`, `games/{id}`, `games/{id}/participants`, `visitorSessions`, `visitorDays`.
+Collections: `users/{uid}` (role, profile, `stats`, `statsByYear`), `users/{uid}/fcmTokens`, `games/{id}`, `games/{id}/participants`, `visitorSessions`, `visitorDays`.
 
 Roles on `users/{uid}.role`: `admin`, `moderator`, `user`. Staff means `admin` or `moderator` (`STAFF_ROLES` in `src/types/user.ts`). A new Google sign-in creates `role: "user"`. Promote someone by editing that field in Firestore.
 
@@ -66,6 +66,8 @@ Career stats are written only when a game is completed, then re-synced on reopen
 
 Points live on `users/{id}.stats.points`: `(goals × 3) + (assists × 1.7) + (award total × 2)`. A goal scored as a defender is 4 and an assist is 2, counted in `stats.defenderGoals` and `stats.defenderAssists`. A win with no goals, assists, or awards is worth 0.5, counted in `stats.winBonus`, and only on a game created with `scoringVersion` 3. Compute in tenths so 1.7 stays exact: `(goals × 30 + assists × 17 + defenderGoals × 10 + defenderAssists × 3 + awardTotal × 20 + winBonus × 5) / 10`. Format to one decimal only in the UI. `careerPoints` in `src/types/user.ts` is the source of that formula.
 
+`users/{id}.stats` is the all-time total. `users/{id}.statsByYear` holds the same totals for one Bangladesh calendar year, keyed by the year of `games.date`. The leaderboard defaults to the current year. All-time is a separate view. Slack `/ollyofc-leaderboard` posts the current year only. After this field ships, an admin rebuild fills yearly totals for games that were already completed.
+
 Defender scoring reads the position saved on the match (`participants/{uid}.position`), never the profile position. That position follows the profile until the game leaves `upcoming`, staff can pick one per match, and it locks at finish. Only games stamped `scoringVersion` 2 or higher use the rule. A game that leaves `upcoming` with no version is stamped `2`. A game created from now on is stamped `3`. Do not backfill it. Older games keep their points through reopen and rebuild.
 
 Match awards are `result.awards`. MVP (`kind: "mvp"`) ranks by goals, then assists, until an admin locks it. A game created with `scoringVersion: 3` ranks MVP by match points from goals and assists instead. A game with no version, and a game stamped `2`, keeps the old ranking, including after reopen. Extra awards are `kind: "custom"`. See `docs/notes/awards.md`.
@@ -76,7 +78,7 @@ Times are Bangladesh local time (`src/lib/timezone.ts`). The match clock uses se
 
 Push notifications go out from `api/notify-*.ts`. Creating a game must still succeed if push fails. The first Google sign-in notifies opted-in admins and moderators, and the new profile stays saved if that push fails. See `docs/notes/push-noti.md` and `docs/notes/pwa.md`.
 
-`/ollyofc-leaderboard` in Slack posts to `POST /api/slack/leaderboard`. The route checks `SLACK_SIGNING_SECRET`, returns HTTP 200 immediately, then reads production `users` and posts the same ranking as `/leaderboard` back to Slack. `/ollyofc-games` posts to `POST /api/slack/games` and pages 10 at a time through `POST /api/slack/actions`. `/ollyofc-squad` posts to `POST /api/slack/squad` and uses that same actions route. `/ollyofc-me` posts to `POST /api/slack/me` and returns that Slack member's profile stats. A later command is another file under `api/slack/`.
+`/ollyofc-leaderboard` in Slack posts to `POST /api/slack/leaderboard`. The route checks `SLACK_SIGNING_SECRET`, returns HTTP 200 immediately, then reads production `users.statsByYear` for the current Bangladesh year and posts that ranking back to Slack. `/ollyofc-games` posts to `POST /api/slack/games` and pages 10 at a time through `POST /api/slack/actions`. `/ollyofc-squad` posts to `POST /api/slack/squad` and uses that same actions route. `/ollyofc-me` posts to `POST /api/slack/me` and returns that Slack member's profile stats. A later command is another file under `api/slack/`.
 
 ## How to change the code
 

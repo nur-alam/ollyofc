@@ -63,11 +63,12 @@ The sidebar (staff, desktop) lists Dashboard, and for admins Visitors and Notifi
 ### Leaderboard `/leaderboard`
 
 - Loading: one table cell, "Loading leaderboard...".
-- Ready: rows with `stats.games > 0` only. Sort is points, then award total, then win rate (`wins / games`). Ties share a rank (`1, 2, 2, 4`).
-- Columns: rank, player, games, goals, assists, awards, win rate, points. Points render to one decimal.
-- Info control explains the formula, including 4 points for a goal and 2 for an assist made as a defender, and that this uses the match position and applies to matches played after the rule started. It does not change data.
-- Empty board: "Nobody has played a finished game yet."
-- Slack `/ollyofc-leaderboard` posts that same board into the channel where it was typed, as a table with a header row. Columns are rank, player, games, goals, assists, awards, win rate, and points. The message links to `/leaderboard`. An empty board uses the same empty copy. A failed load is visible only to the person who ran the command, and it does not change Firestore.
+- Default: the current Bangladesh year, ranked by points. The year lives in `?year=`. The current year omits the query. `?year=all` is all-time. A year picker lists the current year, every year that has a finished game, and All-time. Beside it, a ranking picker lists All, Goals, and Assists. All is the default and omits the query. Goals and Assists live in `?rank=`.
+- Ready: rows with at least one finished game in the selected scope. A year uses `statsByYear`. All-time uses `stats`. All sorts by points, then award total, then win rate (`wins / games`). Goals sorts by goals. Assists sorts by assists. Ties on the ranked stat share a rank (`1, 2, 2, 4`).
+- Columns on All: rank, player, games, goals, assists, awards, win rate, points. Goals shows rank, player, games, goals, and points from goals only. Assists shows rank, player, games, assists, and points from assists only. A defender goal is 4 and a defender assist is 2. Those numbers are the selected year, or all-time. Points render to one decimal.
+- Info control explains the formula, including 4 points for a goal and 2 for an assist made as a defender, and that this uses the match position and applies to matches played after the rule started. On Goals or Assists it explains that category's points only. Ranking copy follows the selected ranking. It does not change data.
+- Empty year: "Nobody played a finished game in 2026." Empty all-time: "Nobody has played a finished game yet."
+- Slack `/ollyofc-leaderboard` posts the current year's board into the channel where it was typed, as a table with a header row. Columns are rank, player, games, goals, assists, awards, win rate, and points. The message links to `/leaderboard`. An empty board uses the year empty copy. A failed load is visible only to the person who ran the command, and it does not change Firestore. The command takes no year argument.
 
 ### Player `/player/:playerId`
 

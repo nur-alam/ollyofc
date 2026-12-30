@@ -91,6 +91,22 @@ export function careerPoints(totals: {
   return tenths / 10;
 }
 
+/** Points from goals only. A defender goal is 4. Awards, assists, and the win bonus are left out. */
+export function goalPoints(totals: {
+  goals: number;
+  defenderGoals?: number;
+}) {
+  return (totals.goals * 30 + (totals.defenderGoals ?? 0) * 10) / 10;
+}
+
+/** Points from assists only. A defender assist is 2. Goals, awards, and the win bonus are left out. */
+export function assistPoints(totals: {
+  assists: number;
+  defenderAssists?: number;
+}) {
+  return (totals.assists * 17 + (totals.defenderAssists ?? 0) * 3) / 10;
+}
+
 export function formatCareerPoints(points: number) {
   return (Number.isFinite(points) ? points : 0).toFixed(1);
 }
@@ -120,6 +136,8 @@ export type UserProfile = {
   position: PlayerPosition | "";
   isSeed?: boolean;
   stats: PlayerStatTotals;
+  /** Finished-game totals for one Bangladesh calendar year. Missing years are omitted. */
+  statsByYear: Record<string, PlayerStatTotals>;
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
 };
@@ -244,6 +262,114 @@ export function parseStatGames(value: unknown): Record<string, PlayerGameStat> {
   );
 
   return Object.fromEntries(entries);
+}
+
+export function parseStatsByYear(
+  value: unknown,
+): Record<string, PlayerStatTotals> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return {};
+  }
+
+  const years: Record<string, PlayerStatTotals> = {};
+
+  for (const [year, item] of Object.entries(value as Record<string, unknown>)) {
+    if (!/^\d{4}$/.test(year)) {
+      continue;
+    }
+
+    const totals = parseStatTotals(item);
+
+    if (totals.games > 0) {
+      years[year] = totals;
+    }
+  }
+
+  return years;
+}
+
+export function parseStatsAppliedYear(value: unknown) {
+  return typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 1900 &&
+    value <= 2100
+    ? value
+    : undefined;
+}
+
+export function emptyStatTotals(): PlayerStatTotals {
+  return { ...EMPTY_STAT_TOTALS, awards: {} };
+}
+
+export function statsForYear(
+  statsByYear: Record<string, PlayerStatTotals> | undefined,
+  year: number,
+): PlayerStatTotals {
+  return statsByYear?.[String(year)] ?? emptyStatTotals();
+}
+
+function writeYearTotals(
+  years: Record<string, PlayerStatTotals>,
+  year: number,
+  totals: PlayerStatTotals,
+) {
+  const key = String(year);
+
+  if (totals.games > 0) {
+    years[key] = totals;
+    return;
+  }
+
+  delete years[key];
+}
+
+/**
+ * Moves one game's contribution between yearly buckets. A missing previous
+ * year is treated as the credit year, which is the usual case before a rebuild
+ * stamps `statsApplied.year`.
+ */
+export function applyYearStatDelta(
+  current: Record<string, PlayerStatTotals>,
+  previousYear: number | undefined,
+  nextYear: number | undefined,
+  previous: PlayerGameStat | undefined,
+  next: PlayerGameStat | undefined,
+): Record<string, PlayerStatTotals> {
+  const years = { ...current };
+  const fromYear = previous ? (previousYear ?? nextYear) : undefined;
+  const toYear = next ? nextYear : undefined;
+
+  if (fromYear != null && previous) {
+    writeYearTotals(
+      years,
+      fromYear,
+      applyStatDelta(years[String(fromYear)] ?? emptyStatTotals(), previous, undefined),
+    );
+  }
+
+  if (toYear != null && next) {
+    writeYearTotals(
+      years,
+      toYear,
+      applyStatDelta(years[String(toYear)] ?? emptyStatTotals(), undefined, next),
+    );
+  }
+
+  return years;
+}
+
+export function addContributionToYear(
+  current: Record<string, PlayerStatTotals>,
+  year: number,
+  stat: PlayerGameStat,
+): Record<string, PlayerStatTotals> {
+  const years = { ...current };
+  writeYearTotals(
+    years,
+    year,
+    addStatTotals(years[String(year)] ?? emptyStatTotals(), totalsFromContribution(stat)),
+  );
+  return years;
 }
 
 export function parseStatTotals(value: unknown): PlayerStatTotals {

@@ -1,5 +1,27 @@
 import { getAwardTotal } from "@/types/game";
-import type { PlayerStatTotals, UserProfile } from "@/types/user";
+import { bangladeshYear } from "@/lib/timezone";
+import {
+  assistPoints,
+  goalPoints,
+  statsForYear,
+  type PlayerStatTotals,
+  type UserProfile,
+} from "@/types/user";
+
+export type LeaderboardScope =
+  | { kind: "year"; year: number }
+  | { kind: "all" };
+
+export type LeaderboardRankBy = "all" | "goals" | "assists";
+
+export const LEADERBOARD_RANK_OPTIONS: Array<{
+  value: LeaderboardRankBy;
+  label: string;
+}> = [
+  { value: "all", label: "All" },
+  { value: "goals", label: "Goals" },
+  { value: "assists", label: "Assists" },
+];
 
 export type LeaderboardRow = {
   /** Shared by players level on every ranked stat, so ties read 1, 2, 2, 4. */
@@ -34,10 +56,28 @@ function compareWinRate(left: PlayerStatTotals, right: PlayerStatTotals) {
 }
 
 /**
- * Most points first, then most awards, then highest win rate.
- * Players still level on all three are listed alphabetically.
+ * Default: most points first, then most awards, then highest win rate.
+ * Goals or assists: that count first. Players still level are listed alphabetically.
  */
-export function compareLeaderboard(left: UserProfile, right: UserProfile) {
+export function compareLeaderboard(
+  left: UserProfile,
+  right: UserProfile,
+  rankBy: LeaderboardRankBy = "all",
+) {
+  if (rankBy === "goals") {
+    return (
+      right.stats.goals - left.stats.goals ||
+      left.displayName.localeCompare(right.displayName)
+    );
+  }
+
+  if (rankBy === "assists") {
+    return (
+      right.stats.assists - left.stats.assists ||
+      left.displayName.localeCompare(right.displayName)
+    );
+  }
+
   return (
     pointsTenths(right.stats.points) - pointsTenths(left.stats.points) ||
     getAwardTotal(right.stats.awards) - getAwardTotal(left.stats.awards) ||
@@ -46,7 +86,19 @@ export function compareLeaderboard(left: UserProfile, right: UserProfile) {
   );
 }
 
-function isLevelOnRankedStats(left: UserProfile, right: UserProfile) {
+function isLevelOnRankedStats(
+  left: UserProfile,
+  right: UserProfile,
+  rankBy: LeaderboardRankBy,
+) {
+  if (rankBy === "goals") {
+    return left.stats.goals === right.stats.goals;
+  }
+
+  if (rankBy === "assists") {
+    return left.stats.assists === right.stats.assists;
+  }
+
   return (
     pointsTenths(left.stats.points) === pointsTenths(right.stats.points) &&
     getAwardTotal(left.stats.awards) === getAwardTotal(right.stats.awards) &&
@@ -54,17 +106,138 @@ function isLevelOnRankedStats(left: UserProfile, right: UserProfile) {
   );
 }
 
+export function currentLeaderboardYear(now = new Date()) {
+  return bangladeshYear(now);
+}
+
+export function parseLeaderboardRankBy(value: string | null): LeaderboardRankBy {
+  if (value === "goals" || value === "assists") {
+    return value;
+  }
+
+  return "all";
+}
+
+export function leaderboardRankParam(rankBy: LeaderboardRankBy) {
+  return rankBy === "all" ? null : rankBy;
+}
+
+export function leaderboardRankLabel(rankBy: LeaderboardRankBy) {
+  return (
+    LEADERBOARD_RANK_OPTIONS.find((option) => option.value === rankBy)?.label ??
+    "All"
+  );
+}
+
+export function leaderboardColumnCount(rankBy: LeaderboardRankBy) {
+  return rankBy === "all" ? 8 : 5;
+}
+
+/** Points shown for the selected ranking. Goals and Assists count only that category. */
+export function leaderboardDisplayPoints(
+  stats: PlayerStatTotals,
+  rankBy: LeaderboardRankBy,
+) {
+  if (rankBy === "goals") {
+    return goalPoints(stats);
+  }
+
+  if (rankBy === "assists") {
+    return assistPoints(stats);
+  }
+
+  return stats.points;
+}
+
+export function leaderboardSortCopy(rankBy: LeaderboardRankBy) {
+  if (rankBy === "goals") {
+    return "ranked by goals";
+  }
+
+  if (rankBy === "assists") {
+    return "ranked by assists";
+  }
+
+  return "ranked by points, then awards, then win rate";
+}
+
+export function parseLeaderboardScope(
+  value: string | null,
+  currentYear: number,
+): LeaderboardScope {
+  if (value === "all") {
+    return { kind: "all" };
+  }
+
+  if (value && /^\d{4}$/.test(value)) {
+    return { kind: "year", year: Number(value) };
+  }
+
+  return { kind: "year", year: currentYear };
+}
+
+export function leaderboardScopeParam(scope: LeaderboardScope, currentYear: number) {
+  if (scope.kind === "all") {
+    return "all";
+  }
+
+  return scope.year === currentYear ? null : String(scope.year);
+}
+
+export function leaderboardYears(users: UserProfile[], currentYear: number) {
+  const years = new Set<number>([currentYear]);
+
+  for (const user of users) {
+    for (const year of Object.keys(user.statsByYear ?? {})) {
+      const parsed = Number(year);
+
+      if (Number.isInteger(parsed)) {
+        years.add(parsed);
+      }
+    }
+  }
+
+  return [...years].sort((left, right) => right - left);
+}
+
+export function usersForLeaderboard(
+  users: UserProfile[],
+  scope: LeaderboardScope,
+): UserProfile[] {
+  if (scope.kind === "all") {
+    return users;
+  }
+
+  return users.map((user) => ({
+    ...user,
+    stats: statsForYear(user.statsByYear, scope.year),
+  }));
+}
+
+export function leaderboardEmptyCopy(scope: LeaderboardScope) {
+  if (scope.kind === "all") {
+    return "Nobody has played a finished game yet.";
+  }
+
+  return `Nobody played a finished game in ${scope.year}.`;
+}
+
 /** Only players with a finished game behind them make the board. */
-export function buildLeaderboard(users: UserProfile[]): LeaderboardRow[] {
+export function buildLeaderboard(
+  users: UserProfile[],
+  rankBy: LeaderboardRankBy = "all",
+): LeaderboardRow[] {
   const ranked = users
     .filter((user) => user.stats.games > 0)
-    .sort(compareLeaderboard);
+    .sort((left, right) => compareLeaderboard(left, right, rankBy));
   let lastRank = 0;
 
   return ranked.map((player, index) => {
     const previous = ranked[index - 1];
     const rank =
-      previous && isLevelOnRankedStats(previous, player) ? lastRank : index + 1;
+      previous && isLevelOnRankedStats(previous, player, rankBy)
+        ? lastRank
+        : index + 1;
 
     lastRank = rank;
 
