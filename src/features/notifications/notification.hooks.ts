@@ -72,6 +72,7 @@ export function usePushSubscribers() {
           isActive: true,
           position: "",
           stats: EMPTY_STAT_TOTALS,
+          statsByYear: {},
         };
 
         return {

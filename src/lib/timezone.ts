@@ -44,6 +44,10 @@ export function bangladeshTodayYmd(date = new Date()) {
   return formatYmd(getBangladeshParts(date));
 }
 
+export function bangladeshYear(date = new Date()) {
+  return getBangladeshParts(date).year;
+}
+
 export function addCalendarDays(ymd: string, days: number) {
   const [year, month, day] = ymd.split("-").map(Number);
   const next = new Date(Date.UTC(year, month - 1, day + days));

@@ -22,7 +22,7 @@ import { notifyGameJoined } from "@/features/games/notify-game-joined";
 import { getServerNowMs, syncServerClock } from "@/lib/clock";
 import { getErrorMessage } from "@/lib/errors";
 import { db } from "@/lib/firebase";
-import { bangladeshDateTimeToUtc } from "@/lib/timezone";
+import { bangladeshDateTimeToUtc, bangladeshYear } from "@/lib/timezone";
 import { parsePosition, type PlayerPosition } from "@/types/player";
 import type {
   Game,
@@ -76,11 +76,15 @@ import {
 } from "@/features/games/playerStats";
 import type { TeamDealStep } from "@/features/games/buildTeams";
 import {
+  addContributionToYear,
   addStatTotals,
   applyStatDelta,
+  applyYearStatDelta,
   EMPTY_STAT_TOTALS,
   parseStatGames,
   parseStatTotals,
+  parseStatsAppliedYear,
+  parseStatsByYear,
   totalsFromContribution,
 } from "@/types/user";
 import type { PlayerGameStat, PlayerStatTotals, UserProfile } from "@/types/user";
@@ -716,6 +720,8 @@ export async function updateGame(gameId: string, input: GameInput): Promise<void
     paymentInfo: input.paymentInfo?.trim() || "",
     updatedAt: serverTimestamp(),
   });
+
+  await syncGameStats(gameId);
 }
 
 export function mapParticipant(id: string, data: DocumentData): GameParticipant {
@@ -807,10 +813,12 @@ export async function syncGameStats(
   }
 
   const data = gameSnapshot.data();
-  const applied = parseStatGames(
-    (data.statsApplied as DocumentData | undefined)?.players,
-  );
+  const appliedDoc = data.statsApplied as DocumentData | undefined;
+  const applied = parseStatGames(appliedDoc?.players);
+  const appliedYear = parseStatsAppliedYear(appliedDoc?.year);
   const game = mapGame(gameSnapshot.id, data);
+  const creditYear = bangladeshYear(game.date.toDate());
+  const previousYear = appliedYear ?? creditYear;
 
   let next: Record<string, PlayerGameStat> = {};
 
@@ -825,13 +833,28 @@ export async function syncGameStats(
     );
   }
 
-  const affected = [
-    ...new Set([...Object.keys(applied), ...Object.keys(next)]),
-  ].filter((userId) => !isSamePlayerGameStat(applied[userId], next[userId]));
+  const playerIds = [...new Set([...Object.keys(applied), ...Object.keys(next)])];
+  const contributionsChanged = playerIds.some(
+    (userId) => !isSamePlayerGameStat(applied[userId], next[userId]),
+  );
+  // Old completed games have no statsApplied.year until the dashboard rebuild.
+  // Writing a yearly delta for those games would invent a partial year bucket.
+  const canWriteYear =
+    appliedYear != null || Object.keys(applied).length === 0;
+  const yearChanged =
+    canWriteYear &&
+    Object.keys(applied).length > 0 &&
+    previousYear !== creditYear;
 
-  if (!affected.length) {
+  if (!contributionsChanged && !yearChanged) {
     return;
   }
+
+  const affected = yearChanged
+    ? playerIds
+    : playerIds.filter(
+        (userId) => !isSamePlayerGameStat(applied[userId], next[userId]),
+      );
 
   const userSnapshots = await Promise.all(
     affected.map((userId) => getDoc(doc(db, "users", userId))),
@@ -844,20 +867,34 @@ export async function syncGameStats(
     }
 
     const userId = affected[index];
-
-    batch.update(snapshot.ref, {
+    const userData = snapshot.data();
+    const update: DocumentData = {
       stats: applyStatDelta(
-        parseStatTotals(snapshot.data().stats),
+        parseStatTotals(userData.stats),
         applied[userId],
         next[userId],
       ),
       statGames: deleteField(),
       updatedAt: serverTimestamp(),
-    });
+    };
+
+    if (canWriteYear) {
+      update.statsByYear = applyYearStatDelta(
+        parseStatsByYear(userData.statsByYear),
+        previousYear,
+        creditYear,
+        applied[userId],
+        next[userId],
+      );
+    }
+
+    batch.update(snapshot.ref, update);
   });
 
   batch.update(gameRef, {
-    statsApplied: { players: next, at: serverTimestamp() },
+    statsApplied: canWriteYear
+      ? { players: next, year: creditYear, at: serverTimestamp() }
+      : { players: next, at: serverTimestamp() },
   });
 
   await batch.commit();
@@ -875,12 +912,17 @@ export async function syncAllGameStats(
   ]);
 
   const totalsByUser = new Map<string, PlayerStatTotals>();
-  const appliedByGame = new Map<string, Record<string, PlayerGameStat>>();
+  const yearlyByUser = new Map<string, Record<string, PlayerStatTotals>>();
+  const appliedByGame = new Map<
+    string,
+    { players: Record<string, PlayerGameStat>; year: number }
+  >();
 
   let done = 0;
 
   for (const gameDoc of games.docs) {
     const game = mapGame(gameDoc.id, gameDoc.data());
+    const year = bangladeshYear(game.date.toDate());
     let next: Record<string, PlayerGameStat> = {};
 
     if (game.status === "completed") {
@@ -901,10 +943,14 @@ export async function syncAllGameStats(
             totalsFromContribution(stat),
           ),
         );
+        yearlyByUser.set(
+          userId,
+          addContributionToYear(yearlyByUser.get(userId) ?? {}, year, stat),
+        );
       }
     }
 
-    appliedByGame.set(game.id, next);
+    appliedByGame.set(game.id, { players: next, year });
     done += 1;
     onProgress?.(done, games.size);
   }
@@ -915,6 +961,7 @@ export async function syncAllGameStats(
     writes.push((batch) => {
       batch.update(userDoc.ref, {
         stats: totalsByUser.get(userDoc.id) ?? { ...EMPTY_STAT_TOTALS, awards: {} },
+        statsByYear: yearlyByUser.get(userDoc.id) ?? {},
         statGames: deleteField(),
         updatedAt: serverTimestamp(),
       });
@@ -922,10 +969,13 @@ export async function syncAllGameStats(
   });
 
   games.docs.forEach((gameDoc) => {
+    const applied = appliedByGame.get(gameDoc.id);
+
     writes.push((batch) => {
       batch.update(gameDoc.ref, {
         statsApplied: {
-          players: appliedByGame.get(gameDoc.id) ?? {},
+          players: applied?.players ?? {},
+          year: applied?.year ?? bangladeshYear(),
           at: serverTimestamp(),
         },
       });

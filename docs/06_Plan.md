@@ -17,6 +17,7 @@ When you finish a step, check its box in this file in the same change. New work 
 - [x] Zustand session, `ProtectedRoute`, and `RoleGuard`.
 - [x] Optional `playedBoth` on a participant. Missing means one team. `teamId` stays their original side.
 - [x] Optional `scoringVersion` on a game, optional `positionManual` on a participant, and `stats.defenderGoals` and `stats.defenderAssists` on a user. A game with no `scoringVersion` keeps the old points. `firestore.rules` did not change.
+- [x] `users.statsByYear` and `games.statsApplied.year`. Staff stats writes may update `statsByYear`.
 
 ## Phase 2: Core API
 
@@ -43,6 +44,8 @@ When you finish a step, check its box in this file in the same change. New work 
 - [x] `/ollyofc-me` shows defender goals and defender assists when above zero. Both Slack fallbacks use the new formula.
 - [x] Auto MVP ranks by match points only on a game created with `scoringVersion: 3`. A game with no version, and a game already stamped `2`, keeps goals, then assists. Leaving `upcoming` does not raise `2` to `3`. The MVP award is not part of the points.
 - [x] Winning bonus. On a game created with `scoringVersion: 3`, a win with no goals, assists, or awards is 0.5 (`winBonus`). A goal, an assist, any award, or a result change removes it on the next sync. Games already stamped `2` or with no version add 0.
+- [x] Finish, reopen, award edits, delete, date edits, and the dashboard rebuild write `statsByYear` for the Bangladesh year of the game, and keep all-time `stats`.
+- [x] `/ollyofc-leaderboard` posts the current Bangladesh year's board from `statsByYear`.
 
 ## Phase 3: UI Integration
 
@@ -75,6 +78,9 @@ When you finish a step, check its box in this file in the same change. New work 
 - [x] The result poster score circles sit a little higher and use a 56px radius. The numbers inside stay the same size. The circles, with their numbers and the dash, are 3 pixels higher than the team names under them.
 - [x] The result poster has Night, Pitch, and Card templates. Choosing one redraws the image for download and share.
 - [x] The result poster offers ten templates: Night, Pitch, Card, Dusk, Ocean, Royal, Ink, Rose, Sky, and Slate.
+- [x] `/leaderboard` defaults to the current Bangladesh year, with a picker for another year or All-time.
+- [x] `/leaderboard` has a second picker beside the year: All (default), Goals, and Assists. Goals and Assists rank the selected year or all-time by that stat.
+- [x] Goals and Assists boards show only the columns for that category. Points on those boards are the points from goals or from assists in the selected year, or all-time.
 
 ## Phase 4: Edge-case tests
 
@@ -105,6 +111,9 @@ The runner is Vitest. `pnpm test` runs every `src/**/*.test.ts` in Node, from `v
 - [ ] A staff-picked match position is not overwritten by the profile at kickoff.
 - [x] An unstamped finished game and a game stamped `scoringVersion: 2` give MVP to the goal leaders. A game stamped `3` gives it to the highest match points, with a defender goal at 4 and a defender assist at 2. Equal points share it.
 - [x] A game stamped `3` gives 0.5 to a winner with no goals, assists, or awards, including a player who played both sides. A goal, an award, or a changed winner removes it. A game stamped `2` or with no version gives nothing.
+- [x] A 2025 game and a 2026 game land in different `statsByYear` buckets. A year change moves the contribution. Ranking a year ignores all-time points.
+- [x] Leaderboard Goals and Assists ranking uses the selected year's totals, and equal goals or assists share a rank.
+- [x] Leaderboard Goals and Assists points count only that category, including defender goals at 4 and defender assists at 2, for the selected year or all-time.
 
 ## Phase 5: Tournaments
 

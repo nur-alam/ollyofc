@@ -14,7 +14,7 @@ import type { User } from "firebase/auth";
 
 import { notifyUserRegistered } from "@/features/notifications/notify-user-registered";
 import { auth, db } from "@/lib/firebase";
-import { parseStatTotals } from "@/types/user";
+import { parseStatTotals, parseStatsByYear } from "@/types/user";
 import type { UserProfile, UserRole } from "@/types/user";
 import { parsePosition, type PlayerPosition } from "@/types/player";
 
@@ -46,6 +46,7 @@ export function mapUserProfile(id: string, data: DocumentData): UserProfile {
     position: parsePosition(data.position ?? data.Position),
     isSeed: data.isSeed === true,
     stats: parseStatTotals(data.stats),
+    statsByYear: parseStatsByYear(data.statsByYear),
     createdAt: data.createdAt,
     updatedAt: data.updatedAt,
   };
