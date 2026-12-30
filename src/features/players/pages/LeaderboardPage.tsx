@@ -233,7 +233,7 @@ export function LeaderboardPage() {
             <PointsInfo rankBy={rankBy} />
           </div>
         </div>
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+        <div className="flex w-full gap-2 sm:w-auto">
           <Select
             value={scopeValue}
             onValueChange={(value) => {
@@ -260,7 +260,7 @@ export function LeaderboardPage() {
               );
             }}
           >
-            <SelectTrigger className="w-full sm:w-40" aria-label="Leaderboard year">
+            <SelectTrigger className="min-w-0 flex-1 sm:w-40 sm:flex-none" aria-label="Leaderboard year">
               <SelectValue>
                 {scope.kind === "all" ? "All-time" : String(scope.year)}
               </SelectValue>
@@ -300,7 +300,7 @@ export function LeaderboardPage() {
               );
             }}
           >
-            <SelectTrigger className="w-full sm:w-36" aria-label="Leaderboard ranking">
+            <SelectTrigger className="min-w-0 flex-1 sm:w-36 sm:flex-none" aria-label="Leaderboard ranking">
               <SelectValue>{leaderboardRankLabel(rankBy)}</SelectValue>
             </SelectTrigger>
             <SelectContent>
