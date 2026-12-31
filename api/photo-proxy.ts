@@ -4,7 +4,7 @@ const PHOTO_HOSTS = [
   "randomuser.me",
 ];
 
-export const PHOTO_PROXY_MAX_BYTES = 3 * 1024 * 1024;
+export const PHOTO_PROXY_MAX_BYTES = 2 * 1024 * 1024;
 
 export function isAllowedPhotoUrl(value: string) {
   try {
