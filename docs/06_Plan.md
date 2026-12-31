@@ -47,6 +47,7 @@ When you finish a step, check its box in this file in the same change. New work 
 - [x] Winning bonus. On a game created with `scoringVersion: 3`, a win with no goals, assists, or awards is 0.5 (`winBonus`). A goal, an assist, any award, or a result change removes it on the next sync. Games already stamped `2` or with no version add 0.
 - [x] Finish, reopen, award edits, delete, date edits, and the dashboard rebuild write `statsByYear` for the Bangladesh year of the game, and keep all-time `stats`.
 - [x] `/ollyofc-leaderboard` posts the current Bangladesh year's board from `statsByYear`.
+- [x] The winning-team poster photo proxy allows images up to 3 MB.
 
 ## Phase 3: UI Integration
 

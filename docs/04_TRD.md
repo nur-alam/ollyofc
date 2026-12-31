@@ -95,7 +95,7 @@ Never prefix a secret with `VITE_`. Never commit `.env`.
 | Route | Caller | Auth |
 | --- | --- | --- |
 | `GET /api/time` | Match clock | Public. `Cache-Control: no-store`. The service worker must not cache it. |
-| `GET /api/image` | Winning-team poster | Public proxy for an allowed photo URL, size-capped. |
+| `GET /api/image` | Winning-team poster | Public proxy for an allowed photo URL, up to 3 MB. |
 | `GET /api/track-visitor` | Visitor geo from Vercel IP headers | No user secret. The handler reads `x-forwarded-for` and `x-vercel-ip-*`. It does not call a separate geo vendor. |
 | `POST /api/notify-game-created` | After a game document is created | Firebase ID token of a staff user. |
 | `POST /api/notify-game-joined` | After a player joins | Firebase ID token. |
