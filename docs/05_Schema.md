@@ -241,7 +241,7 @@ Path: `profile-photos/{userId}/{fileName}`.
 | --- | --- |
 | Read | Public |
 | Write | Signed-in owner or staff |
-| Size | Under 2 MB |
+| Size | Under 3 MB |
 | Content type | `image/jpeg`, `image/png`, or `image/webp` |
 
 This rule reads the user role from the `(default)` Firestore database.
