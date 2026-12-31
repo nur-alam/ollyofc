@@ -18,6 +18,7 @@ When you finish a step, check its box in this file in the same change. New work 
 - [x] Optional `playedBoth` on a participant. Missing means one team. `teamId` stays their original side.
 - [x] Optional `scoringVersion` on a game, optional `positionManual` on a participant, and `stats.defenderGoals` and `stats.defenderAssists` on a user. A game with no `scoringVersion` keeps the old points. `firestore.rules` did not change.
 - [x] `users.statsByYear` and `games.statsApplied.year`. Staff stats writes may update `statsByYear`.
+- [x] Profile photo Storage writes allow files under 3 MB.
 
 ## Phase 2: Core API
 
@@ -82,6 +83,7 @@ When you finish a step, check its box in this file in the same change. New work 
 - [x] `/leaderboard` has a second picker beside the year: All (default), Goals, and Assists. Goals and Assists rank the selected year or all-time by that stat.
 - [x] Goals and Assists boards show only the columns for that category. Points on those boards are the points from goals or from assists in the selected year, or all-time.
 - [x] On a phone, the leaderboard year picker and ranking picker sit side by side.
+- [x] Profile photo upload accepts jpeg, png, or webp under 3 MB. The poster photo proxy allows the same size.
 
 ## Phase 4: Edge-case tests
 

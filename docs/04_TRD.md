@@ -130,7 +130,7 @@ Push failures are logged and toasted. They must not roll back the Firestore writ
 - Participant payment writes are split. The player may set only their own row to `pending` with a transaction id of 5–120 characters, and only from unpaid or cancelled. Admin or that game’s `paymentVerifierId` may set `paid` or `cancelled`, and must stamp `paidBy` with their uid. Staff cannot touch payment fields through the general update.
 - Guests use ids prefixed `guest_`. They cannot be given a payment submit, and they are excluded from career stats.
 - FCM tokens live at `users/{uid}/fcmTokens/{sha256}`. The owner writes them. The owner or an admin reads them. The token document stores the raw token. Do not log it.
-- Profile photos are public read, owner or staff write, under 2 MB, content type jpeg, png, or webp.
+- Profile photos are public read, owner or staff write, under 3 MB, content type jpeg, png, or webp.
 - Visitor session writes are unauthenticated and limited to a UUID id. Visitor reads and deletes are admin only. Do not widen visitor reads.
 - `CRON_SECRET` is compared as the full `Bearer` value. Do not accept it in a query string.
 - `SLACK_SIGNING_SECRET` verifies `v0:{timestamp}:{raw body}` with HMAC SHA-256. Reject timestamps more than five minutes off. A failed check is HTTP 200 with an ephemeral Slack message, and that request must not be posted to `response_url`. Do not log the secret, the bot token, or the signature.
