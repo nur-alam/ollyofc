@@ -50,6 +50,24 @@ export function PlayerStatsCard({
           {stats.winBonus > 0 ? (
             <StatTile label="Win bonus" value={String(stats.winBonus)} />
           ) : null}
+          {stats.participation > 0 ? (
+            <StatTile label="Participation" value={String(stats.participation)} />
+          ) : null}
+          {stats.winnerBonus > 0 ? (
+            <StatTile label="Winner bonus" value={String(stats.winnerBonus)} />
+          ) : null}
+          {stats.goalkeeperCleanSheets > 0 ? (
+            <StatTile
+              label="Goalkeeper clean sheets"
+              value={String(stats.goalkeeperCleanSheets)}
+            />
+          ) : null}
+          {stats.defenderCleanSheets > 0 ? (
+            <StatTile
+              label="Defender clean sheets"
+              value={String(stats.defenderCleanSheets)}
+            />
+          ) : null}
           <StatTile label="Wins" value={String(stats.wins)} />
           <StatTile label="Losses" value={String(stats.losses)} />
           <StatTile label="Draws" value={String(stats.draws)} />

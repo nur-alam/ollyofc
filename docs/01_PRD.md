@@ -34,7 +34,7 @@ A new Google sign-in always starts as `user`. An admin promotes someone by editi
 10. As staff, I can still edit match details after the game is completed. Scoring, toss, kickoff, join, leave, swaps, and rebuilds stop. An admin can delete the game or reopen it.
 11. As an admin, finishing a game writes career stats. Reopen, adding a player to a finished game, award edits, delete, and the dashboard rebuild re-sync those totals. Live goals do not move career totals.
 12. As a visitor, I can read the leaderboard ranked by points, then award total, then win rate. The default board is the current Bangladesh year. If that year has no finished game yet, the default is the latest earlier year that does. I can switch to another year or to all-time, and I can rank that same scope by goals or by assists. A Goals board shows rank, player, games, goals, and points from goals only. An Assists board shows rank, player, games, assists, and points from assists only. Those category points follow the selected year, or all-time. Only players with at least one finished game in that scope appear.
-13. As an admin, I can lock MVP and add extra awards. On a match already saved, including one stamped `scoringVersion: 2`, MVP ranks by goals, then assists, until it is locked. On a match created with `scoringVersion: 3`, it ranks by match points from goals and assists.
+13. As an admin, I can lock MVP and add extra awards. On a match already saved, including one stamped `scoringVersion: 2`, MVP ranks by goals, then assists, until it is locked. On a match created with `scoringVersion: 3` or higher, it ranks by match points from goals and assists.
 14. As an admin, I can notify all opted-in devices, a chosen set of users, or people about the leaderboard, and I can attach a game link. Creating a game still succeeds if the push fails.
 15. As a signed-in player, I can opt in to push and get a kickoff reminder about one hour before today’s games that have not started.
 16. As staff, I get a push when someone registers with Google for the first time. Their account is still created if that push fails.
@@ -44,14 +44,15 @@ A new Google sign-in always starts as `user`. An admin promotes someone by editi
 20. As a member of the Ollyo Slack workspace, I can type `/ollyofc-squad` and page through the active squad, 10 players at a time.
 21. As a member of the Ollyo Slack workspace, I can type `/ollyofc-me` and see my own match stats, the same numbers as on my profile. Only I see that reply.
 22. As staff, I can set the position a player has in one match until that match is finished. It starts as their profile position. A goal scored as a defender in that match is worth 4 points and an assist is worth 2. A later profile change does not move a finished match. Matches that started before this rule keep 3 and 1.7.
-23. As a player on a match created from now on, I get 0.5 points for a win when I have no goals, assists, or awards in that match. A goal, an assist, or any award replaces that 0.5. Matches that already exist keep their points.
+23. As a player on a match created with `scoringVersion: 3`, I get 0.5 points for a win when I have no goals, assists, or awards in that match. A goal, an assist, or any award replaces that 0.5. Matches that already exist keep their points.
 24. As an admin, I can review suggested yearly awards, change any 1st, 2nd, or 3rd place from the Edit button on that award, reset that award to the suggested places, save a draft, and publish. Save draft stores that year as a draft, including after it was published. Publishing does not change career stats. A visitor can open `/awards` and see published awards. For ten Bangladesh calendar days after publish, a visit to home opens that year's awards in a modal.
+25. As a player on a match created with `scoringVersion: 4`, I get 0.5 points for playing when I have no goals or assists, and 1 more point for a win with no goals or assists. An award does not replace those points. A clean sheet gives a goalkeeper 6 and a defender 2, on top of any goal or assist. Matches already created keep their points.
 
 ## Success metrics
 
 - A signed-out visitor can tell what the next, live, or last match is from `/` without asking in chat.
 - A joined player can submit one transaction id, and only an admin or that game’s verifier can mark it paid or cancelled.
-- Career points on the leaderboard match `(goals × 3) + (assists × 1.7) + (award total × 2)`, plus 1 for each goal and 0.3 for each assist made as a defender, after every finish, reopen, award edit, delete, and rebuild.
+- Career points on the leaderboard match `(goals × 3) + (assists × 1.7) + (award total × 2)`, plus 1 for each goal and 0.3 for each assist made as a defender, 0.5 for each old win bonus or participation, 1 for each winner bonus, 6 for each goalkeeper clean sheet, and 2 for each defender clean sheet, after every finish, reopen, award edit, delete, and rebuild.
 - A rebuild does not change the points of a match that started before defender scoring.
 - Own goals never increase the conceding player’s goal count. Guests never appear in career totals.
 - A failed push request does not roll back game creation or a new registration.

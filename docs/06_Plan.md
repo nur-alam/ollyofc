@@ -19,6 +19,7 @@ When you finish a step, check its box in this file in the same change. New work 
 - [x] Optional `scoringVersion` on a game, optional `positionManual` on a participant, and `stats.defenderGoals` and `stats.defenderAssists` on a user. A game with no `scoringVersion` keeps the old points. `firestore.rules` did not change.
 - [x] `users.statsByYear` and `games.statsApplied.year`. Staff stats writes may update `statsByYear`.
 - [x] `yearlyAwards/{year}` holds draft or published yearly awards. Public reads only a published year. Writes are admin only.
+- [x] `users.stats` and yearly totals can store `participation`, `winnerBonus`, `goalkeeperCleanSheets`, and `defenderCleanSheets`. A game created from now on is stamped `scoringVersion: 4`. `firestore.rules` did not change.
 - [x] Profile photo Storage writes allow files under 3 MB.
 
 ## Phase 2: Core API
@@ -51,6 +52,7 @@ When you finish a step, check its box in this file in the same change. New work 
 - [x] Yearly award suggestions rank the top three from that year's stats. Position awards use `users.position`. Average awards need half the year's official matches. Publishing does not write career stats.
 - [x] `/ollyofc-leaderboard` posts the latest earlier year that has a finished game when the current Bangladesh year has none.
 - [x] The winning-team poster photo proxy allows images up to 3 MB.
+- [x] New point system. On a game created with `scoringVersion: 4`, a player with no goals or assists gets 0.5 participation, and 1 more for a quiet win. An award does not replace those. A clean sheet gives a goalkeeper 6 and a defender 2, on top of goals and assists. Games already stamped `3` keep the 0.5 win bonus.
 
 ## Phase 3: UI Integration
 
@@ -101,6 +103,7 @@ When you finish a step, check its box in this file in the same change. New work 
 - [x] Home opens published yearly awards in a modal for ten Bangladesh calendar days after publish. After that the modal stays closed.
 - [x] Save draft stores a yearly award as a draft, including after that year was published.
 - [x] Profile photo upload accepts jpeg, png, or webp under 3 MB.
+- [x] The leaderboard info popover explains participation, the 1-point winner bonus, and clean sheets. The profile stats card shows those counts when they are above zero.
 
 ## Phase 4: Edge-case tests
 
@@ -137,6 +140,7 @@ The runner is Vitest. `pnpm test` runs every `src/**/*.test.ts` in Node, from `v
 - [x] Yearly award suggestions keep a midfielder off Forward of the Year, drop a player under the 50% game line from average awards, and hide the home banner on the eighth Bangladesh day.
 - [x] The home awards modal stays open through the tenth Bangladesh calendar day after publish, and stays closed on the eleventh.
 - [x] Save draft writes `draft`, and Publish award writes `published`.
+- [x] A game stamped `4` gives 0.5 participation with no goals or assists, 1 more for a quiet win, 6 for a goalkeeper clean sheet, and 2 for a defender clean sheet. A goal or an assist drops participation and the winner bonus. An award does not. A game stamped `3` still gives only the 0.5 win bonus.
 
 ## Phase 5: Tournaments
 

@@ -48,21 +48,21 @@ A goal scored as a defender is worth 4 points and an assist is worth 2. Every ot
 
 The rule applies to a game stamped `scoringVersion` 2 or higher. `2` is written when a game with no version leaves `upcoming`. `3` is written when a game is created. A match that was already live or finished when this shipped has no stamp and can never get one, because reopening it goes to `active`, not `upcoming`. Reopen, finish again, award edits, and the Dashboard rebuild all recompute it with the old formula, so its points do not change. Do not backfill the stamp.
 
-On a stamped game, `buildGameStatContributions` adds `defenderGoals` and `defenderAssists` to the contribution of a participant whose match position is `defender`. They equal that player's goals and assists in that match. The keys are left off when they are 0. They add into `stats.defenderGoals` and `stats.defenderAssists`. `stats.goals` and `stats.assists` still count every goal and assist, so goals per game do not change. Auto MVP stays goals, then assists on a game stamped `2`. A game created with `scoringVersion: 3` ranks MVP by these points.
+On a stamped game, `buildGameStatContributions` adds `defenderGoals` and `defenderAssists` to the contribution of a participant whose match position is `defender`. They equal that player's goals and assists in that match. The keys are left off when they are 0. They add into `stats.defenderGoals` and `stats.defenderAssists`. `stats.goals` and `stats.assists` still count every goal and assist, so goals per game do not change. Auto MVP stays goals, then assists on a game stamped `2`. A game created with `scoringVersion: 3` or higher ranks MVP by these points.
 
 A match that was scheduled before this shipped and is still `upcoming` gets the stamp when it kicks off or is finished.
 
 ## Points
 
-Career totals live on `users/{id}.stats`: `games`, `goals`, `assists`, `defenderGoals`, `defenderAssists`, `winBonus`, `wins`, `losses`, `draws`, and `awards` (a count map, not one number). The award total is the sum of that map, MVP included (`getAwardTotal`). Win rate is not stored. It is `wins / games`, and `0` when `games` is `0`.
+Career totals live on `users/{id}.stats`: `games`, `goals`, `assists`, `defenderGoals`, `defenderAssists`, `winBonus`, `participation`, `winnerBonus`, `goalkeeperCleanSheets`, `defenderCleanSheets`, `wins`, `losses`, `draws`, and `awards` (a count map, not one number). The award total is the sum of that map, MVP included (`getAwardTotal`). Win rate is not stored. It is `wins / games`, and `0` when `games` is `0`.
 
 After each stats write, set `stats.points` from those updated totals:
 
-`points = (goals × 3) + (assists × 1.7) + (defenderGoals × 1) + (defenderAssists × 0.3) + (awardTotal × 2) + (winBonus × 0.5)`
+`points = (goals × 3) + (assists × 1.7) + (defenderGoals × 1) + (defenderAssists × 0.3) + (awardTotal × 2) + (winBonus × 0.5) + (participation × 0.5) + (winnerBonus × 1) + (goalkeeperCleanSheets × 6) + (defenderCleanSheets × 2)`
 
-`defenderGoals` is already inside `goals`, so the extra 1 makes that goal 4. `defenderAssists` is already inside `assists`, so the extra 0.3 makes that assist 2. `winBonus` counts wins where that player had no goals, assists, or awards in the match.
+`defenderGoals` is already inside `goals`, so the extra 1 makes that goal 4. `defenderAssists` is already inside `assists`, so the extra 0.3 makes that assist 2. `winBonus` counts wins where that player had no goals, assists, or awards in a version 3 match. `participation` counts version 4 matches with no goals or assists. `winnerBonus` counts version 4 wins with no goals or assists. Clean sheets use the match position.
 
-Compute it in tenths so `1.7` stays exact: `(goals × 30 + assists × 17 + defenderGoals × 10 + defenderAssists × 3 + awardTotal × 20 + winBonus × 5) / 10`. Store that number (for example `25.8`). Format to one decimal only in the UI.
+Compute it in tenths so `1.7` stays exact: `(goals × 30 + assists × 17 + defenderGoals × 10 + defenderAssists × 3 + awardTotal × 20 + winBonus × 5 + participation × 5 + winnerBonus × 10 + goalkeeperCleanSheets × 60 + defenderCleanSheets × 20) / 10`. Store that number (for example `25.8`). Format to one decimal only in the UI.
 
 Example: 5 goals, 4 assists, 2 awards → `15 + 6.8 + 4 = 25.8`. If 2 of those goals and 1 of those assists were made as a defender → `25.8 + 2 + 0.3 = 28.1`.
 
@@ -72,7 +72,13 @@ Points are not a separate match contribution. Recompute them from the player’s
 
 On a game created with `scoringVersion: 3`, a player whose result is a win and who has no goals, assists, or awards in that match gets `winBonus: 1`, worth 0.5 points. The key is left off otherwise. A game with no version, and a game stamped `2`, adds nothing, including on reopen and rebuild.
 
-The bonus is computed inside `buildGameStatContributions`, so the same sync that already rewrites career stats also keeps it current. Adding a goal or an assist, giving any award (MVP, best defender, most saves, or a custom title), or changing the winner removes it. Taking that award or goal away puts it back. A player who played both sides is a winner when the match has a winner, so they can earn it when they have nothing else. A draw pays nobody. A guest is skipped. Each game contributes at most one, and a repeat sync with the same contribution writes nothing.
+The bonus is computed inside `buildGameStatContributions`, so the same sync that already rewrites career stats also keeps it current. Adding a goal or an assist, giving any award (MVP, best defender, most saves, or a custom title), or changing the winner removes it. Taking that award or goal away puts it back. A player who played both sides is a winner when the match has a winner, so they can earn it when they have nothing else. A draw pays nobody. A guest is skipped. Each game contributes at most one, and a repeat sync with the same contribution writes nothing. A game created with `scoringVersion: 4` does not use this 0.5 win bonus.
+
+## Participation, winner bonus, and clean sheets
+
+On a game created with `scoringVersion: 4`, a player with no goals or assists in that finished match gets `participation: 1`, worth 0.5 points. If that player also won, they get `winnerBonus: 1`, worth 1 point. An award does not remove either one. A goal or an assist does. A player who played both sides is a winner when the match has a winner, so they can earn the winner bonus.
+
+A clean sheet is a finished match where that player's side conceded 0. A goalkeeper gets `goalkeeperCleanSheets: 1`, worth 6. A defender gets `defenderCleanSheets: 1`, worth 2. Midfielders and forwards get none. These points stay even if the player scored or assisted. The match position decides the role. A player who played both sides gets a clean sheet only when both teams conceded 0. An own goal counts as a conceded goal for the side that put it in. A 0–0 is a clean sheet for both sides. A guest is skipped. A game with no version, a game stamped `2`, and a game stamped `3` add none of these, including on reopen and rebuild.
 
 ## Yearly totals
 

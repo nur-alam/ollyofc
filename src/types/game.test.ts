@@ -5,8 +5,10 @@ import {
   getComputedMvpTallies,
   getGameMvp,
   getMatchPosition,
+  usesNewPoints,
   usesPointsMvp,
   usesPositionScoring,
+  usesWinBonus,
   type GameGoal,
   type GameParticipant,
   type GameStatus,
@@ -150,11 +152,29 @@ function mvpIds(
 describe("usesPointsMvp", () => {
   it("is on only from version 3", () => {
     expect(usesPointsMvp({ scoringVersion: 3 })).toBe(true);
+    expect(usesPointsMvp({ scoringVersion: 4 })).toBe(true);
   });
 
   it("stays off for a game with no version and for a game stamped 2", () => {
     expect(usesPointsMvp({})).toBe(false);
     expect(usesPointsMvp({ scoringVersion: 2 })).toBe(false);
+  });
+});
+
+describe("usesWinBonus", () => {
+  it("is on only for version 3", () => {
+    expect(usesWinBonus({ scoringVersion: 3 })).toBe(true);
+    expect(usesWinBonus({ scoringVersion: 4 })).toBe(false);
+    expect(usesWinBonus({ scoringVersion: 2 })).toBe(false);
+    expect(usesWinBonus({})).toBe(false);
+  });
+});
+
+describe("usesNewPoints", () => {
+  it("is on from version 4", () => {
+    expect(usesNewPoints({ scoringVersion: 4 })).toBe(true);
+    expect(usesNewPoints({ scoringVersion: 3 })).toBe(false);
+    expect(usesNewPoints({})).toBe(false);
   });
 });
 

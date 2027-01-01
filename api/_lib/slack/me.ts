@@ -17,6 +17,12 @@ export type SlackProfile = {
   defenderAssists: number;
   /** Wins with no goals, assists, or awards. Worth 0.5 each. */
   winBonus: number;
+  /** Finished matches with no goals or assists. Worth 0.5 each. */
+  participation: number;
+  /** Wins with no goals or assists on a version 4 match. Worth 1 each. */
+  winnerBonus: number;
+  goalkeeperCleanSheets: number;
+  defenderCleanSheets: number;
   wins: number;
   losses: number;
   draws: number;
@@ -91,6 +97,10 @@ function careerPoints(
   defenderAssists: number,
   awards: number,
   winBonus = 0,
+  participation = 0,
+  winnerBonus = 0,
+  goalkeeperCleanSheets = 0,
+  defenderCleanSheets = 0,
 ) {
   return (
     (goals * 30 +
@@ -98,7 +108,11 @@ function careerPoints(
       defenderGoals * 10 +
       defenderAssists * 3 +
       awards * 20 +
-      winBonus * 5) /
+      winBonus * 5 +
+      participation * 5 +
+      winnerBonus * 10 +
+      goalkeeperCleanSheets * 60 +
+      defenderCleanSheets * 20) /
     10
   );
 }
@@ -145,6 +159,10 @@ function profileFromDocument(document: UserDocument): SlackProfile | null {
   const defenderGoals = statNumber(stats, "defenderGoals");
   const defenderAssists = statNumber(stats, "defenderAssists");
   const winBonus = statNumber(stats, "winBonus");
+  const participation = statNumber(stats, "participation");
+  const winnerBonus = statNumber(stats, "winnerBonus");
+  const goalkeeperCleanSheets = statNumber(stats, "goalkeeperCleanSheets");
+  const defenderCleanSheets = statNumber(stats, "defenderCleanSheets");
   const points =
     stats && "points" in stats
       ? statNumber(stats, "points")
@@ -155,6 +173,10 @@ function profileFromDocument(document: UserDocument): SlackProfile | null {
           defenderAssists,
           awardTotal(awards),
           winBonus,
+          participation,
+          winnerBonus,
+          goalkeeperCleanSheets,
+          defenderCleanSheets,
         );
 
   return {
@@ -169,6 +191,10 @@ function profileFromDocument(document: UserDocument): SlackProfile | null {
     defenderGoals,
     defenderAssists,
     winBonus,
+    participation,
+    winnerBonus,
+    goalkeeperCleanSheets,
+    defenderCleanSheets,
     wins: statNumber(stats, "wins"),
     losses: statNumber(stats, "losses"),
     draws: statNumber(stats, "draws"),
@@ -214,6 +240,18 @@ export function profileMessage(profile: SlackProfile) {
       ? [statTile("Defender assists", String(profile.defenderAssists))]
       : []),
     ...(profile.winBonus > 0 ? [statTile("Win bonus", String(profile.winBonus))] : []),
+    ...(profile.participation > 0
+      ? [statTile("Participation", String(profile.participation))]
+      : []),
+    ...(profile.winnerBonus > 0
+      ? [statTile("Winner bonus", String(profile.winnerBonus))]
+      : []),
+    ...(profile.goalkeeperCleanSheets > 0
+      ? [statTile("Goalkeeper clean sheets", String(profile.goalkeeperCleanSheets))]
+      : []),
+    ...(profile.defenderCleanSheets > 0
+      ? [statTile("Defender clean sheets", String(profile.defenderCleanSheets))]
+      : []),
     statTile("Wins", String(profile.wins)),
     statTile("Losses", String(profile.losses)),
     statTile("Draws", String(profile.draws)),

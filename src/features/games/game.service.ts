@@ -67,7 +67,7 @@ import {
   MVP_AWARD_TITLE,
   type MvpRanking,
   normalizeGameMapUrl,
-  POINTS_MVP_VERSION,
+  NEW_POINTS_VERSION,
   POSITION_SCORING_VERSION,
 } from "@/types/game";
 import {
@@ -696,7 +696,7 @@ export async function createGame(
     notes: input.notes?.trim() || "",
     paymentInfo: input.paymentInfo?.trim() || "",
     teamCount: 2,
-    scoringVersion: POINTS_MVP_VERSION,
+    scoringVersion: NEW_POINTS_VERSION,
     createdBy,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
