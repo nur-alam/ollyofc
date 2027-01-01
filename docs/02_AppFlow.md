@@ -1,6 +1,6 @@
 # Ollyo FC — Application flow
 
-Navigation uses React Router 7. The public header is on every page except the 404. Staff also get a left sidebar from the `md` breakpoint up. Phones use the header menu for Squad, Games, and Leaderboard, and the avatar menu for Profile, Dashboard, Visitors, and Notifications.
+Navigation uses React Router 7. The public header is on every page except the 404. Staff also get a left sidebar from the `md` breakpoint up. Phones use the header menu for Squad, Games, Leaderboard, and Awards, and the avatar menu for Profile, Dashboard, Visitors, and Notifications.
 
 ## Auth gates
 
@@ -21,6 +21,7 @@ Navigation uses React Router 7. The public header is on every page except the 40
 | `/login` | Google sign-in. | Public | Success goes to the saved path or `/dashboard`. "Back to home" goes to `/`. |
 | `/squad` | Squad list. | Public | A row opens `/player/:playerId`. |
 | `/leaderboard` | Points table. | Public | A row opens `/player/:playerId`. |
+| `/awards` | Yearly awards, 1st, 2nd, and 3rd. | Public read. Admin can edit and publish. | A player card opens `/player/:playerId`. |
 | `/player/:playerId` | One profile and career line. | Public | Back via header. |
 | `/games` | All games, 10 per page, upcoming first. | Public | A non-cancelled row opens `/games/:gameId`. Cancelled rows do not navigate. |
 | `/games/:gameId` | Match page: join, teams, toss, score, awards, payment. | Public read. Actions depend on role and status. | Header Games link uses `end` so this page is not the list highlight. |
@@ -41,6 +42,7 @@ The sidebar (staff, desktop) lists Dashboard, and for admins Visitors and Notifi
 - Has an upcoming game: show that card. Join and leave follow the game-detail rules.
 - No upcoming game, a match is in the live window: show the live card. Copy: "Score updates here as they happen. No sign-in needed."
 - Otherwise, if a finished game exists: show the last result.
+- For ten Bangladesh calendar days after yearly awards are published, a visit to home opens that awards board in a modal. Closing the modal leaves the match on the page. After those ten days the modal no longer opens.
 - None of those: "No upcoming game yet. Staff can create the next match from Games."
 - Joined list empty: "No one has joined yet."
 - Signed out and the game is joinable: the join control reads "Sign in to join" and goes to `/login`.
@@ -69,6 +71,14 @@ The sidebar (staff, desktop) lists Dashboard, and for admins Visitors and Notifi
 - Info control explains the formula, including 4 points for a goal and 2 for an assist made as a defender, and that this uses the match position and applies to matches played after the rule started. On Goals or Assists it explains that category's points only. Ranking copy follows the selected ranking. It does not change data.
 - Empty year: "Nobody played a finished game in 2026." Empty all-time: "Nobody has played a finished game yet."
 - Slack `/ollyofc-leaderboard` posts the same default board as `/leaderboard` into the channel where it was typed, as a table with a header row. Columns are rank, player, games, goals, assists, awards, win rate, and points. The message links to `/leaderboard`. An empty board uses the year empty copy. A failed load is visible only to the person who ran the command, and it does not change Firestore. The command takes no year argument.
+
+### Awards `/awards`
+
+- Loading: "Loading awards...".
+- Default year is the previous Bangladesh year. The year lives in `?year=`. That default year omits the query.
+- Published: one section per award. A named place shows a card with the rank, the player photo, and the name. A missing 2nd or 3rd place stays blank. Team of the Year is a separate Best VII row.
+- Empty: "No awards published for 2026 yet." The year in that sentence is the selected year.
+- Admin: each award section has an **Edit** button in its top-right corner, then a reset icon. Edit opens the places for that award only. Reset puts that award back to the suggested places from that year's stats. Position awards use the squad profile position. Admin can add a 3rd player by hand. Closing the editor keeps those place changes on the board. A three-dot menu sits beside the year picker. Hovering it opens **Save draft** and **Publish award**, which write the places currently on the board. **Save draft** stores the year as a draft, including after it was published. A draft is not shown to anyone else.
 
 ### Player `/player/:playerId`
 

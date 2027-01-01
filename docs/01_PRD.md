@@ -23,7 +23,7 @@ A new Google sign-in always starts as `user`. An admin promotes someone by editi
 ## MVP user stories
 
 1. As a visitor, I can open the home page and see the next upcoming game, otherwise the live game, otherwise the last finished game, without signing in.
-2. As a visitor, I can browse the squad, the games list, a game, the leaderboard, and a player profile.
+2. As a visitor, I can browse the squad, the games list, a game, the leaderboard, the yearly awards, and a player profile.
 3. As a player, I can sign in with Google and land on my profile. My account is created with role `user`.
 4. As a player, I can set my display name, position, and profile photo.
 5. As a player, I can join an upcoming game and leave it until one hour before kickoff.
@@ -45,6 +45,7 @@ A new Google sign-in always starts as `user`. An admin promotes someone by editi
 21. As a member of the Ollyo Slack workspace, I can type `/ollyofc-me` and see my own match stats, the same numbers as on my profile. Only I see that reply.
 22. As staff, I can set the position a player has in one match until that match is finished. It starts as their profile position. A goal scored as a defender in that match is worth 4 points and an assist is worth 2. A later profile change does not move a finished match. Matches that started before this rule keep 3 and 1.7.
 23. As a player on a match created from now on, I get 0.5 points for a win when I have no goals, assists, or awards in that match. A goal, an assist, or any award replaces that 0.5. Matches that already exist keep their points.
+24. As an admin, I can review suggested yearly awards, change any 1st, 2nd, or 3rd place from the Edit button on that award, reset that award to the suggested places, save a draft, and publish. Save draft stores that year as a draft, including after it was published. Publishing does not change career stats. A visitor can open `/awards` and see published awards. For ten Bangladesh calendar days after publish, a visit to home opens that year's awards in a modal.
 
 ## Success metrics
 
@@ -55,6 +56,7 @@ A new Google sign-in always starts as `user`. An admin promotes someone by editi
 - Own goals never increase the conceding player’s goal count. Guests never appear in career totals.
 - A failed push request does not roll back game creation or a new registration.
 - Staff tools are unreachable for role `user` and for signed-out visitors. `/notification` and `/visitors` are admin only.
+- Yearly awards stay hidden until an admin publishes them. A draft is admin-only.
 
 ## Out of scope (non-goals)
 

@@ -1,3 +1,5 @@
+Yearly awards are a separate announcement. They live on `yearlyAwards/{year}` and do not change career stats. Admin publishes them. Save draft stores that year as a draft, including after it was published. The public page is `/awards`, and it opens on the previous Bangladesh year. For ten Bangladesh calendar days after publish, a visit to home opens that year's awards in a modal. Match awards stay on the game.
+
 Match awards live on the game result as one list: `result.awards`. MVP is an award in that list (`kind: "mvp"`), then any extras staff added (most saves, best defender, custom titles).
 
 They show on the game details page and on the last game result on the home page, in one **Match awards** card: MVP first, then the extras.

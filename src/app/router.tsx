@@ -12,6 +12,7 @@ import { GamesPage } from "@/features/games/pages/GamesPage";
 import { GameDetailPage } from "@/features/games/pages/GameDetailPage";
 import { NotificationPage } from "@/features/notifications/pages/NotificationPage";
 import { VisitorsPage } from "@/features/visitors/pages/VisitorsPage";
+import { AwardsPage } from "@/features/awards/pages/AwardsPage";
 import { LeaderboardPage } from "@/features/players/pages/LeaderboardPage";
 import { PlayerPage } from "@/features/players/pages/PlayerPage";
 import { PlayersPage } from "@/features/players/pages/PlayersPage";
@@ -26,6 +27,7 @@ export function AppRouter() {
       <Route element={<AppLayout />}>
         <Route path="/squad" element={<PlayersPage />} />
         <Route path="/leaderboard" element={<LeaderboardPage />} />
+        <Route path="/awards" element={<AwardsPage />} />
         <Route path="/player/:playerId" element={<PlayerPage />} />
         <Route path="/games" element={<GamesPage />} />
         <Route path="/games/:gameId" element={<GameDetailPage />} />

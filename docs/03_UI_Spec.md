@@ -2,7 +2,7 @@
 
 Two layers exist. Shell chrome (top bar, auth card, page background) uses the hex tokens in `src/scss/variables.scss`. Component colors use the shadcn tokens in `src/scss/styles.css`. Those tokens are authored in OKLCH. The hex values below are the sRGB conversion of those OKLCH numbers. When you change a color, edit the source token, not a one-off hex in a component.
 
-There is no theme toggle. The app renders the light tokens. The `.dark` block is reserved and unused. The top bar is always the dark shell color, in both cases.
+There is no theme toggle. The app renders the light tokens. The `.dark` block is reserved and unused. The top bar is always the dark shell color, in both cases. The yearly awards board is a dedicated black-and-gold presentation surface. It does not add a theme toggle.
 
 ## Color
 
@@ -66,6 +66,10 @@ Do not add a dark toggle until header, poster, and fireworks colors are checked 
 ### Accent colors that are not tokens
 
 Winner ring: `#f43f5e`, `#f59e0b`, `#22c55e`, `#38bdf8`, `#a855f7`, `#ec4899`, returning to `#f43f5e`. Spin is 2.8s linear infinite.
+
+Yearly awards board: black and navy ground, gold borders, stadium lights in the top corners, trophy and laurel marks. The top of the board stays dark. 1st is gold, 2nd is silver, 3rd is bronze. Each podium category is its own framed section. A missing place leaves that column blank. Player cards have rounded corners.
+
+Home awards modal: the published board sits in a dialog over the home page, with **All awards** and a close control. The dialog scrolls when the board is taller than the screen.
 
 ## Typography
 
