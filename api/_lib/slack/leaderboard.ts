@@ -45,6 +45,10 @@ function careerPoints(
   defenderAssists: number,
   awards: number,
   winBonus = 0,
+  participation = 0,
+  winnerBonus = 0,
+  goalkeeperCleanSheets = 0,
+  defenderCleanSheets = 0,
 ) {
   return (
     (goals * 30 +
@@ -52,7 +56,11 @@ function careerPoints(
       defenderGoals * 10 +
       defenderAssists * 3 +
       awards * 20 +
-      winBonus * 5) /
+      winBonus * 5 +
+      participation * 5 +
+      winnerBonus * 10 +
+      goalkeeperCleanSheets * 60 +
+      defenderCleanSheets * 20) /
     10
   );
 }
@@ -86,6 +94,10 @@ function playerFromDocument(
           statNumber(stats, "defenderAssists"),
           awards,
           statNumber(stats, "winBonus"),
+          statNumber(stats, "participation"),
+          statNumber(stats, "winnerBonus"),
+          statNumber(stats, "goalkeeperCleanSheets"),
+          statNumber(stats, "defenderCleanSheets"),
         );
 
   return {

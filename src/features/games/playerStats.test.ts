@@ -269,6 +269,10 @@ describe("career totals", () => {
     ).toBe(18);
     expect(careerPoints({ goals: 5, assists: 4, awards: { mvp: 2 } })).toBe(25.8);
     expect(careerPoints({ goals: 0, assists: 0, winBonus: 1 })).toBe(0.5);
+    expect(careerPoints({ goals: 0, assists: 0, participation: 1 })).toBe(0.5);
+    expect(careerPoints({ goals: 0, assists: 0, winnerBonus: 1 })).toBe(1);
+    expect(careerPoints({ goals: 0, assists: 0, goalkeeperCleanSheets: 1 })).toBe(6);
+    expect(careerPoints({ goals: 0, assists: 0, defenderCleanSheets: 1 })).toBe(2);
   });
 });
 
@@ -400,5 +404,160 @@ describe("winning bonus", () => {
     expect(afterResult.wins).toBe(0);
     expect(afterResult.losses).toBe(1);
     expect(afterResult.points).toBe(0);
+  });
+});
+
+function scoredGame(
+  scoringVersion: number | undefined,
+  winner: "a" | "b" | "draw",
+  score: { a: number; b: number },
+  matchGoals: GameGoal[] = [],
+  roster: GameParticipant[] = [],
+) {
+  const game = finishedGame(matchGoals, scoringVersion);
+
+  return buildGameStatContributions(
+    {
+      ...game,
+      result: {
+        ...game.result!,
+        winner,
+        a: score.a,
+        b: score.b,
+        goals: matchGoals,
+      },
+    },
+    roster,
+  );
+}
+
+describe("new point system", () => {
+  const quiet = [
+    quietPlayer("blank", "a"),
+    quietPlayer("keeper", "a", { position: "goalkeeper" }),
+    quietPlayer("mid", "a", { position: "midfielder" }),
+    quietPlayer("other", "b"),
+    quietPlayer("guest_1", "a", { kind: "guest" }),
+  ];
+
+  it("gives nothing extra on a game that already exists", () => {
+    const stamped = scoredGame(3, "a", { a: 1, b: 0 }, [], quiet);
+
+    expect(stamped.blank).not.toHaveProperty("participation");
+    expect(stamped.blank).not.toHaveProperty("winnerBonus");
+    expect(stamped.blank).not.toHaveProperty("defenderCleanSheets");
+    expect(stamped.keeper).not.toHaveProperty("goalkeeperCleanSheets");
+    expect(stamped.blank.winBonus).toBe(1);
+  });
+
+  it("gives 0.5 for playing and 1 more for a quiet win", () => {
+    const stats = scoredGame(4, "a", { a: 1, b: 0 }, [], quiet);
+
+    expect(stats.blank.participation).toBe(1);
+    expect(stats.blank.winnerBonus).toBe(1);
+    expect(stats.blank).not.toHaveProperty("winBonus");
+    expect(stats.other.participation).toBe(1);
+    expect(stats.other).not.toHaveProperty("winnerBonus");
+    expect(stats.guest_1).toBeUndefined();
+    expect(totalsFromContribution({ ...stats.other, awards: undefined }).points).toBe(
+      0.5,
+    );
+  });
+
+  it("drops participation and the winner bonus after a goal or an assist", () => {
+    const stats = scoredGame(
+      4,
+      "a",
+      { a: 1, b: 0 },
+      [playerGoal("g", "blank", "mid")],
+      quiet,
+    );
+
+    expect(stats.blank).not.toHaveProperty("participation");
+    expect(stats.blank).not.toHaveProperty("winnerBonus");
+    expect(stats.mid).not.toHaveProperty("participation");
+    expect(stats.mid).not.toHaveProperty("winnerBonus");
+    expect(stats.keeper.participation).toBe(1);
+    expect(stats.keeper.winnerBonus).toBe(1);
+  });
+
+  it("keeps participation and the winner bonus when the player only has an award", () => {
+    const game = finishedGame([], 4);
+    game.result = {
+      ...game.result!,
+      winner: "a",
+      a: 1,
+      b: 0,
+      goals: [],
+      awards: [
+        {
+          id: "best",
+          kind: "custom",
+          title: "Best defender",
+          source: "manual",
+          players: [{ playerId: "blank", playerName: "blank" }],
+          createdBy: "admin",
+          createdAtMs: 1,
+        },
+      ],
+    };
+    const stats = buildGameStatContributions(game, quiet);
+
+    expect(stats.blank.participation).toBe(1);
+    expect(stats.blank.winnerBonus).toBe(1);
+    expect(stats.blank.awards).toEqual({ bestDefender: 1 });
+    expect(totalsFromContribution(stats.blank).points).toBe(5.5);
+  });
+
+  it("adds clean-sheet points on top of goals and assists", () => {
+    const stats = scoredGame(
+      4,
+      "a",
+      { a: 1, b: 0 },
+      [playerGoal("g", "keeper", "blank")],
+      quiet,
+    );
+
+    expect(stats.keeper.goalkeeperCleanSheets).toBe(1);
+    expect(stats.blank.defenderCleanSheets).toBe(1);
+    expect(stats.mid).not.toHaveProperty("defenderCleanSheets");
+    expect(stats.other).not.toHaveProperty("defenderCleanSheets");
+    expect(
+      totalsFromContribution({ ...stats.keeper, awards: undefined }).points,
+    ).toBe(9);
+    expect(
+      totalsFromContribution({ ...stats.blank, awards: undefined }).points,
+    ).toBe(4);
+  });
+
+  it("gives both sides a clean sheet on 0-0 and neither side on 1-1", () => {
+    const blank = scoredGame(4, "draw", { a: 0, b: 0 }, [], quiet);
+    const open = scoredGame(4, "draw", { a: 1, b: 1 }, [], quiet);
+
+    expect(blank.blank.defenderCleanSheets).toBe(1);
+    expect(blank.keeper.goalkeeperCleanSheets).toBe(1);
+    expect(blank.other.defenderCleanSheets).toBe(1);
+    expect(blank.blank).not.toHaveProperty("winnerBonus");
+    expect(open.blank).not.toHaveProperty("defenderCleanSheets");
+    expect(open.keeper).not.toHaveProperty("goalkeeperCleanSheets");
+  });
+
+  it("gives a played-both player a clean sheet only on 0-0", () => {
+    const both = quietPlayer("blank", "b", { playedBoth: true });
+    const shutout = scoredGame(4, "a", { a: 1, b: 0 }, [], [both]);
+    const level = scoredGame(4, "draw", { a: 0, b: 0 }, [], [both]);
+
+    expect(shutout.blank.result).toBe("win");
+    expect(shutout.blank.winnerBonus).toBe(1);
+    expect(shutout.blank).not.toHaveProperty("defenderCleanSheets");
+    expect(level.blank.defenderCleanSheets).toBe(1);
+  });
+
+  it("treats an own goal as a conceded goal", () => {
+    const stats = scoredGame(4, "b", { a: 0, b: 1 }, [ownGoal("og", "blank")], quiet);
+
+    expect(stats.blank).not.toHaveProperty("defenderCleanSheets");
+    expect(stats.keeper).not.toHaveProperty("goalkeeperCleanSheets");
+    expect(stats.other.defenderCleanSheets).toBe(1);
   });
 });

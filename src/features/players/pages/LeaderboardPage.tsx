@@ -106,8 +106,9 @@ function PointsInfo({ rankBy }: { rankBy: LeaderboardRankBy }) {
               <li>1 goal as a defender = 4 points</li>
             </ul>
             <p className="text-sm text-muted-foreground">
-              Assists, awards, and the win bonus are left out. Defender goals
-              use the position a player had in that match.
+              Assists, awards, participation, winner bonuses, and clean sheets
+              are left out. Defender goals use the position a player had in
+              that match.
             </p>
           </>
         ) : rankBy === "assists" ? (
@@ -117,8 +118,9 @@ function PointsInfo({ rankBy }: { rankBy: LeaderboardRankBy }) {
               <li>1 assist as a defender = 2 points</li>
             </ul>
             <p className="text-sm text-muted-foreground">
-              Goals, awards, and the win bonus are left out. Defender assists
-              use the position a player had in that match.
+              Goals, awards, participation, winner bonuses, and clean sheets
+              are left out. Defender assists use the position a player had in
+              that match.
             </p>
           </>
         ) : (
@@ -129,12 +131,18 @@ function PointsInfo({ rankBy }: { rankBy: LeaderboardRankBy }) {
               <li>1 award = 2 points</li>
               <li>1 goal as a defender = 4 points</li>
               <li>1 assist as a defender = 2 points</li>
-              <li>A win with no goals, assists, or awards = 0.5 points</li>
+              <li>A finished match with no goals or assists = 0.5 points</li>
+              <li>A win with no goals or assists = 1 point</li>
+              <li>A goalkeeper clean sheet = 6 points</li>
+              <li>A defender clean sheet = 2 points</li>
+              <li>On an earlier match, a win with no goals, assists, or awards = 0.5 points</li>
             </ul>
             <p className="text-sm">
               Total points = (Goals × 3) + (Assists × 1.7) + (Awards × 2), with
-              defender goals at 4 and defender assists at 2. A winning player who
-              scored nothing else gets 0.5 instead.
+              defender goals at 4 and defender assists at 2. A player with no
+              goal or assist also gets 0.5 for playing, and 1 more for a win.
+              A clean sheet adds 6 for a goalkeeper and 2 for a defender, even
+              if they scored or assisted.
             </p>
             <p className="text-sm text-muted-foreground">
               5 goals, 4 assists, and 2 awards = 15 + 6.8 + 4 = 25.8 points.
@@ -143,7 +151,10 @@ function PointsInfo({ rankBy }: { rankBy: LeaderboardRankBy }) {
               Defender points use the position a player had in that match, not
               their profile. They apply to matches played after this rule started.
               Earlier matches keep 3 and 1.7. The 0.5 win bonus applies to matches
-              created after it started. A goal, an assist, or any award replaces it.
+              created after it started and before the new extras. A goal, an
+              assist, or any award replaces that 0.5. Participation, the 1-point
+              winner bonus, and clean sheets apply to matches created after those
+              extras started.
             </p>
           </>
         )}

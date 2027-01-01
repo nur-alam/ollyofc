@@ -41,7 +41,11 @@ Path: `users/{userId}`. Primary key `userId` is the Firebase Auth uid.
 | stats.draws | number | |
 | stats.awards | map of string to number | Keys such as `mvp`, `mostSaves`, `bestDefender`, or a camelCase custom title. |
 | stats.winBonus | number | Wins where the player had no goals, assists, or awards. Worth 0.5 each. Missing on older docs and read as 0. Only a game created with `scoringVersion` 3 adds one. |
-| stats.points | number | `(goals × 30 + assists × 17 + defenderGoals × 10 + defenderAssists × 3 + awardTotal × 20 + winBonus × 5) / 10`. A defender goal is 4, a defender assist is 2, and a win with nothing else is 0.5. All-time totals. |
+| stats.participation | number | Finished matches with no goals or assists. Worth 0.5 each. Missing on older docs and read as 0. Only a game created with `scoringVersion` 4 adds one. |
+| stats.winnerBonus | number | Wins with no goals or assists. Worth 1 each. Missing on older docs and read as 0. Only a game created with `scoringVersion` 4 adds one. |
+| stats.goalkeeperCleanSheets | number | Clean sheets played as a goalkeeper. Worth 6 each. Missing on older docs and read as 0. Only a game created with `scoringVersion` 4 adds one. |
+| stats.defenderCleanSheets | number | Clean sheets played as a defender. Worth 2 each. Missing on older docs and read as 0. Only a game created with `scoringVersion` 4 adds one. |
+| stats.points | number | `(goals × 30 + assists × 17 + defenderGoals × 10 + defenderAssists × 3 + awardTotal × 20 + winBonus × 5 + participation × 5 + winnerBonus × 10 + goalkeeperCleanSheets × 60 + defenderCleanSheets × 20) / 10`. A defender goal is 4, a defender assist is 2, an old quiet win is 0.5, participation is 0.5, a quiet win on a new match is 1, a goalkeeper clean sheet is 6, and a defender clean sheet is 2. All-time totals. |
 | statsByYear | map of year string to the same fields as `stats` | One Bangladesh calendar year of finished games. A year with no games is omitted. Missing on older docs and read as no yearly games. |
 | statGames | map of gameId to contribution | Legacy. Older docs may still have it. A stats write may delete it. |
 | createdAt | timestamp | |
@@ -108,8 +112,8 @@ Path: `games/{gameId}`. Primary key is the Firestore auto id.
 | result.updatedBy | string | Foreign key to `users`. |
 | startedAt | timestamp | Optional. Set at kickoff. |
 | startedAtMs | number | Optional. Clock start. |
-| scoringVersion | number | Optional. `2` is written when a game that has no version leaves `upcoming`, and means defender scoring with MVP still ranked by goals, then assists. `3` is written when a game is created, and means defender scoring with MVP ranked by match points. Leaving `upcoming` never raises `2` to `3`. Reopen and rebuild never add it. |
-| statsApplied.players | map of userId to contribution | What this game last added to each player's `stats`: `teamId`, `result`, `goals`, `assists`, `awards`, `defenderGoals` and `defenderAssists` when above 0, and `winBonus` when it is 1. |
+| scoringVersion | number | Optional. `2` is written when a game that has no version leaves `upcoming`, and means defender scoring with MVP still ranked by goals, then assists. `3` is written when a game is created before the new extras, and means defender scoring, MVP ranked by match points, and the 0.5 win bonus. `4` is written when a game is created from now on, and adds participation, the 1-point winner bonus, and clean sheets. Leaving `upcoming` never raises `2` to `3` or `3` to `4`. Reopen and rebuild never add it. |
+| statsApplied.players | map of userId to contribution | What this game last added to each player's `stats`: `teamId`, `result`, `goals`, `assists`, `awards`, `defenderGoals` and `defenderAssists` when above 0, `winBonus` when it is 1, and on a version 4 game `participation`, `winnerBonus`, `goalkeeperCleanSheets`, and `defenderCleanSheets` when they are 1. |
 | statsApplied.year | number | Bangladesh calendar year this game last credited in `statsByYear`. Missing on a completed game until the dashboard rebuild or the next stats sync that can write the year. |
 | statsApplied.at | timestamp | |
 | kickoffReminderSentForMs | number | Optional. Dedupes the one-hour reminder. |
@@ -141,7 +145,7 @@ Award element:
 | kind | `mvp` \| `custom` | |
 | title | string | `MVP`, `Most saves`, `Best defender`, or free text. |
 | players | array of `{ playerId, playerName }` | |
-| source | `auto` \| `manual` | Manual MVP is locked. Auto MVP ranks by goals, then assists unless the game was created with `scoringVersion` 3, which ranks by match points from goals and assists. Award points are not part of that ranking. |
+| source | `auto` \| `manual` | Manual MVP is locked. Auto MVP ranks by goals, then assists unless the game was created with `scoringVersion` 3 or higher, which ranks by match points from goals and assists. Award points are not part of that ranking. |
 | createdBy | string | |
 | createdAtMs | number | |
 
@@ -281,7 +285,9 @@ No composite index is declared. Do not add a query that needs one unless `firest
 - After a rebuild, all-time `stats` equals the sum of every `statsByYear` entry.
 - An own goal never increments `stats.goals` for `ownGoalById`.
 - `stats.defenderGoals` and `stats.defenderAssists` grow only from a game with `scoringVersion` 2 or higher, and only for a participant whose `position` on that game is `defender`. A game without `scoringVersion` adds 0 to both, on every sync and rebuild.
-- `scoringVersion` `2` is written when a game with no version leaves `upcoming`. `3` is written when a game is created. Do not backfill either onto older games, and do not raise `2` to `3`.
+- `scoringVersion` `2` is written when a game with no version leaves `upcoming`. `3` was written when a game was created before the new extras. `4` is written when a game is created from now on. Do not backfill any of them onto older games, and do not raise `2` to `3` or `3` to `4`.
 - `stats.winBonus` grows only from a game created with `scoringVersion` 3, and only for a player whose result is a win and whose goals, assists, and awards for that game are all 0. A later goal, assist, award, or result change removes it on the next sync. A game without that stamp adds 0.
+- `stats.participation` and `stats.winnerBonus` grow only from a game created with `scoringVersion` 4. Participation is 1 when that game's goals and assists are both 0. The winner bonus is 1 when that player also won. A later goal or assist removes them on the next sync. An award does not. A game without that stamp adds 0.
+- `stats.goalkeeperCleanSheets` and `stats.defenderCleanSheets` grow only from a game created with `scoringVersion` 4, and only when that player's side conceded 0. The match position must be `goalkeeper` or `defender`. A goal or an assist does not remove them. A player who played both sides needs both teams to have conceded 0. A game without that stamp adds 0.
 - `playedBoth` does not add a second game. On finish that player gets a win when the match has a winner, and a draw when the match is a draw.
 - `paymentVerifierId` on game A is not consulted for game B.

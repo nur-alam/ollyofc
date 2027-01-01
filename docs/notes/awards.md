@@ -10,7 +10,7 @@ Anyone can see the card. Staff (admin and moderator) can add extra awards after 
 
 MVP starts automatic. Own goals and team goals do not count. The auto pick is written into `result.awards` as `{ kind: "mvp", source: "auto" }` whenever the result is saved.
 
-A match stamped `scoringVersion: 2` or with no version ranks by goals, then assists. That includes a finished match that is reopened. A match created with `scoringVersion: 3` ranks by the match points from goals and assists. The MVP award’s own 2 points are not part of that ranking.
+A match stamped `scoringVersion: 2` or with no version ranks by goals, then assists. That includes a finished match that is reopened. A match created with `scoringVersion: 3` or higher ranks by the match points from goals and assists. The MVP award’s own 2 points are not part of that ranking. Participation, the winner bonus, and clean sheets are not part of that ranking either.
 
 How auto ranking works on an older match
 

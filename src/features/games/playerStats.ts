@@ -8,10 +8,12 @@ import {
   isGuestParticipant,
   isGuestParticipantId,
   toAwardStatKey,
+  usesNewPoints,
   usesPositionScoring,
   usesWinBonus,
   type Game,
   type GameParticipant,
+  type GameTeamId,
 } from "@/types/game";
 import { parsePosition } from "@/types/player";
 import {
@@ -151,6 +153,30 @@ export function buildGameStatContributions(
       stat.winBonus = 1;
     }
 
+    if (usesNewPoints(game)) {
+      const scoredOrAssisted = stat.goals > 0 || stat.assists > 0;
+
+      // Participation and the winner bonus drop as soon as a goal or assist
+      // appears. An award does not take them away. Clean sheets stay on top.
+      if (!scoredOrAssisted) {
+        stat.participation = 1;
+
+        if (stat.result === "win") {
+          stat.winnerBonus = 1;
+        }
+      }
+
+      if (keptCleanSheet(participant, score)) {
+        const position = parsePosition(participant.position);
+
+        if (position === "goalkeeper") {
+          stat.goalkeeperCleanSheets = 1;
+        } else if (position === "defender") {
+          stat.defenderCleanSheets = 1;
+        }
+      }
+    }
+
     contributions[participant.userId] = stat;
   }
 
@@ -171,8 +197,35 @@ export function isSamePlayerGameStat(
     (left.defenderGoals ?? 0) === (right.defenderGoals ?? 0) &&
     (left.defenderAssists ?? 0) === (right.defenderAssists ?? 0) &&
     (left.winBonus ?? 0) === (right.winBonus ?? 0) &&
+    (left.participation ?? 0) === (right.participation ?? 0) &&
+    (left.winnerBonus ?? 0) === (right.winnerBonus ?? 0) &&
+    (left.goalkeeperCleanSheets ?? 0) === (right.goalkeeperCleanSheets ?? 0) &&
+    (left.defenderCleanSheets ?? 0) === (right.defenderCleanSheets ?? 0) &&
     left.result === right.result &&
     left.teamId === right.teamId &&
     isSameAwardCounts(left.awards, right.awards)
   );
+}
+
+/**
+ * A clean sheet is a finished match where that player's side conceded nothing.
+ * A player who played both sides needs both teams to have conceded nothing.
+ */
+function keptCleanSheet(
+  participant: Pick<GameParticipant, "teamId" | "playedBoth">,
+  score: { a: number; b: number },
+) {
+  if (!participant.teamId) {
+    return false;
+  }
+
+  if (participant.playedBoth) {
+    return score.a === 0 && score.b === 0;
+  }
+
+  return concededBy(participant.teamId, score) === 0;
+}
+
+function concededBy(teamId: GameTeamId, score: { a: number; b: number }) {
+  return teamId === "a" ? score.b : score.a;
 }

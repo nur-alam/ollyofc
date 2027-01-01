@@ -68,7 +68,7 @@ The sidebar (staff, desktop) lists Dashboard, and for admins Visitors and Notifi
 - Default: the current Bangladesh year, ranked by points. If that year has no finished game yet, the default is the latest earlier year that does. The year lives in `?year=`. The default year omits the query. `?year=all` is all-time. A year picker lists the current year, every year that has a finished game, and All-time. Beside it, a ranking picker lists All, Goals, and Assists. All is the default and omits the query. Goals and Assists live in `?rank=`.
 - Ready: rows with at least one finished game in the selected scope. A year uses `statsByYear`. All-time uses `stats`. All sorts by points, then award total, then win rate (`wins / games`). Goals sorts by goals. Assists sorts by assists. Ties on the ranked stat share a rank (`1, 2, 2, 4`).
 - Columns on All: rank, player, games, goals, assists, awards, win rate, points. Goals shows rank, player, games, goals, and points from goals only. Assists shows rank, player, games, assists, and points from assists only. A defender goal is 4 and a defender assist is 2. Those numbers are the selected year, or all-time. Points render to one decimal.
-- Info control explains the formula, including 4 points for a goal and 2 for an assist made as a defender, and that this uses the match position and applies to matches played after the rule started. On Goals or Assists it explains that category's points only. Ranking copy follows the selected ranking. It does not change data.
+- Info control explains the formula, including 4 points for a goal and 2 for an assist made as a defender, 0.5 for participation with no goals or assists, 1 for a quiet win, 6 for a goalkeeper clean sheet, and 2 for a defender clean sheet. It also says defender points use the match position. On Goals or Assists it explains that category's points only. Ranking copy follows the selected ranking. It does not change data.
 - Empty year: "Nobody played a finished game in 2026." Empty all-time: "Nobody has played a finished game yet."
 - Slack `/ollyofc-leaderboard` posts the same default board as `/leaderboard` into the channel where it was typed, as a table with a header row. Columns are rank, player, games, goals, assists, awards, win rate, and points. The message links to `/leaderboard`. An empty board uses the year empty copy. A failed load is visible only to the person who ran the command, and it does not change Firestore. The command takes no year argument.
 
@@ -83,7 +83,7 @@ The sidebar (staff, desktop) lists Dashboard, and for admins Visitors and Notifi
 ### Player `/player/:playerId`
 
 - Unknown id: heading "Player not found".
-- Known id: photo, name, position, and career totals. "Defender goals" and "Defender assists" tiles appear after Assists when they are above zero. Guests are not a route here. The id is a user id.
+- Known id: photo, name, position, and career totals. "Defender goals" and "Defender assists" tiles appear after Assists when they are above zero. "Win bonus", "Participation", "Winner bonus", "Goalkeeper clean sheets", and "Defender clean sheets" appear when they are above zero. Guests are not a route here. The id is a user id.
 
 ### Games `/games`
 
@@ -123,7 +123,7 @@ Actions by state:
 | Reopen to active | No | No | Admin | No |
 | Edit match details | Staff | Staff | Staff | Staff |
 | Delete | Admin | Admin | Admin | Admin |
-| Awards | After a result exists. A game created with `scoringVersion` 3 ranks auto MVP by match points. It stays auto until an admin locks it. | A live match stamped `2` or with no version still ranks by goals, then assists. | Admin may edit awards without reopening. That re-syncs career awards. A finished match stamped `2` keeps goals, then assists. | No |
+| Awards | After a result exists. A game created with `scoringVersion` 3 or higher ranks auto MVP by match points. It stays auto until an admin locks it. | A live match stamped `2` or with no version still ranks by goals, then assists. | Admin may edit awards without reopening. That re-syncs career awards. A finished match stamped `2` keeps goals, then assists. | No |
 | Payment UI | Hidden until the match has ended | Hidden until the match has ended | Shown when `paymentInfo` is set | Hidden |
 | Winning-team poster | After a winner exists | After a winner exists | Yes | No |
 
@@ -159,7 +159,7 @@ Map: a location name opens `GameMapDialog` with a Google Maps embed. A bad map U
 - Signed-out users never see it. They hit `/login`.
 - Save name and position. Photo upload accepts jpeg, png, or webp under 3 MB.
 - Push toggle: asks notification permission, stores an FCM token, or removes it. If the browser has no push, the control explains that instead of failing the rest of the form.
-- Slack `/ollyofc-me` shows the person who typed it their own match stats. The title is their name plus "match stats". The numbers use the same order as the profile card: games, points, goals, assists, defender goals and defender assists when they are above zero, win bonus when it is above zero, wins, losses, draws, awards, MVP, any extra awards, win rate, loss rate, and goals per game. The reply is visible only to them. Slack's email must match the Google email on `users`. The slash command Request URL is `https://ollyofc.vercel.app/api/slack/me`.
+- Slack `/ollyofc-me` shows the person who typed it their own match stats. The title is their name plus "match stats". The numbers use the same order as the profile card: games, points, goals, assists, defender goals and defender assists when they are above zero, win bonus, participation, winner bonus, goalkeeper clean sheets, and defender clean sheets when they are above zero, wins, losses, draws, awards, MVP, any extra awards, win rate, loss rate, and goals per game. The reply is visible only to them. Slack's email must match the Google email on `users`. The slash command Request URL is `https://ollyofc.vercel.app/api/slack/me`.
 
 ### Dashboard `/dashboard`
 

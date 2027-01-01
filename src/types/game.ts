@@ -219,8 +219,9 @@ export type Game = {
   startedAt?: Timestamp;
   startedAtMs?: number;
   /**
-   * Stamped when the match leaves `upcoming`. Missing on games that were
-   * played before position scoring, and those keep the old points formula.
+   * `2` is stamped when a match with no version leaves `upcoming`. `3` and
+   * `4` are stamped when a match is created. Missing on games played before
+   * position scoring, and those keep the old points formula.
    */
   scoringVersion?: number;
   kickoffReminderSentForMs?: number;
@@ -381,6 +382,13 @@ export const POSITION_SCORING_VERSION = 2;
  */
 export const POINTS_MVP_VERSION = 3;
 
+/**
+ * Games created from this version on use participation, a 1-point winner
+ * bonus, and clean-sheet points. A game already stamped `3` keeps the 0.5
+ * win bonus and does not get the new extras.
+ */
+export const NEW_POINTS_VERSION = 4;
+
 export function usesPositionScoring(game: Pick<Game, "scoringVersion">) {
   return (game.scoringVersion ?? 0) >= POSITION_SCORING_VERSION;
 }
@@ -393,10 +401,17 @@ export function usesPointsMvp(game: Pick<Game, "scoringVersion">) {
 /**
  * A player on the winning side with no goals, assists, or awards earns 0.5.
  * Same stamp as points MVP: a game created with `scoringVersion` 3. A game
- * already finished, and a game stamped `2`, never gets it.
+ * already finished, a game stamped `2`, and a game created with version 4
+ * never get it.
  */
 export function usesWinBonus(game: Pick<Game, "scoringVersion">) {
-  return (game.scoringVersion ?? 0) >= POINTS_MVP_VERSION;
+  const version = game.scoringVersion ?? 0;
+  return version >= POINTS_MVP_VERSION && version < NEW_POINTS_VERSION;
+}
+
+/** Participation, the 1-point winner bonus, and clean sheets. */
+export function usesNewPoints(game: Pick<Game, "scoringVersion">) {
+  return (game.scoringVersion ?? 0) >= NEW_POINTS_VERSION;
 }
 
 /**
