@@ -7,6 +7,7 @@ import {
   LogInIcon,
   LogOutIcon,
   MenuIcon,
+  MedalIcon,
   TrophyIcon,
   UserIcon,
   UsersIcon,
@@ -53,6 +54,7 @@ const navItems = [
   { to: "/squad", label: "Squad", icon: UsersIcon, end: false },
   { to: "/games", label: "Games", icon: GoalIcon, end: true },
   { to: "/leaderboard", label: "Leaderboard", icon: TrophyIcon, end: false },
+  { to: "/awards", label: "Awards", icon: MedalIcon, end: false },
 ];
 
 export function Header() {

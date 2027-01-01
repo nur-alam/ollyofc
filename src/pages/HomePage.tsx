@@ -1,5 +1,6 @@
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { HomeAwardsModal } from "@/features/awards/components/HomeAwardsModal";
 import { UpcomingGamesList } from "@/features/games/components/UpcomingGamesList";
 
 export function HomePage() {
@@ -10,6 +11,8 @@ export function HomePage() {
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 p-4 sm:p-6">
         <UpcomingGamesList />
       </main>
+
+      <HomeAwardsModal />
 
       <Footer />
     </div>

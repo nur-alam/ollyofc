@@ -53,7 +53,7 @@ Firebase Hosting does not serve the app. Vercel rewrites non-API paths to `index
 ```
 src/app/            router and providers
 src/components/     layout and shadcn/ui primitives
-src/features/       auth, games, players, notifications, visitors
+src/features/       auth, games, players, awards, notifications, visitors
 src/lib/            firebase, clock, timezone, utils
 src/pages/          thin route pages
 src/types/          game, player, user

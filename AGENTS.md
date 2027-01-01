@@ -28,7 +28,7 @@ Copy `.env.example` to `.env` and fill in `VITE_FIREBASE_*`. Do not commit `.env
 
 The same `firestore.rules` and `storage.rules` apply to both databases. After rule changes: `firebase deploy --only firestore:rules`.
 
-Collections: `users/{uid}` (role, profile, `stats`, `statsByYear`), `users/{uid}/fcmTokens`, `games/{id}`, `games/{id}/participants`, `visitorSessions`, `visitorDays`.
+Collections: `users/{uid}` (role, profile, `stats`, `statsByYear`), `users/{uid}/fcmTokens`, `games/{id}`, `games/{id}/participants`, `yearlyAwards/{year}`, `visitorSessions`, `visitorDays`.
 
 Roles on `users/{uid}.role`: `admin`, `moderator`, `user`. Staff means `admin` or `moderator` (`STAFF_ROLES` in `src/types/user.ts`). A new Google sign-in creates `role: "user"`. Promote someone by editing that field in Firestore.
 
@@ -37,7 +37,7 @@ Roles on `users/{uid}.role`: `admin`, `moderator`, `user`. Staff means `admin` o
 ```
 src/app/          router and providers
 src/components/   shared layout and shadcn/ui primitives
-src/features/     auth, games, players, notifications, visitors
+src/features/     auth, games, players, awards, notifications, visitors
 src/lib/          firebase, clock, timezone, utils
 src/pages/        thin route pages
 src/types/        shared types (game, player, user)
@@ -52,7 +52,7 @@ Import with the `@/` alias (`@/features/...`). Feature modules follow `*.service
 
 ## Routes
 
-Public: `/`, `/squad`, `/leaderboard`, `/player/:playerId`, `/games`, `/games/:gameId`.
+Public: `/`, `/squad`, `/leaderboard`, `/awards`, `/player/:playerId`, `/games`, `/games/:gameId`.
 
 Signed in: `/profile`. Staff: `/dashboard`. Admin only: `/notification`, `/visitors`.
 

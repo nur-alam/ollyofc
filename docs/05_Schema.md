@@ -184,6 +184,29 @@ RLS:
 - Update: the player may submit their own pending transaction id from unpaid or cancelled. Admin or `games.paymentVerifierId` may set `paid` or `cancelled` and must set `paidBy` to themselves and `paidAt`. Staff may update every other field, and cannot touch payment fields on that path.
 - Delete: staff, or the participant themselves.
 
+## yearlyAwards
+
+Path: `yearlyAwards/{year}`. Primary key `year` is the Bangladesh calendar year as a string, such as `2026`.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| year | number | Same year as the document id. |
+| status | `draft` \| `published` | Public reads only `published`. Save draft writes `draft`, including after a publish. |
+| categories | array of category | Each podium category stores up to three places: `playerId`, `playerName`, optional `photoURL`. An empty place is `null`, so a named 3rd stays in the third slot. `bestVii` stores up to seven. |
+| publishedAt | timestamp | Set when an admin publishes. Home opens the awards modal for ten Bangladesh calendar days from this time. |
+| publishedBy | string | Foreign key to `users`. |
+| updatedAt | timestamp | |
+| updatedBy | string | Foreign key to `users`. |
+
+This collection does not write `users.stats` or `users.statsByYear`.
+
+RLS:
+
+- Get: admin, a missing document, or `status == published`.
+- List: admin, or `status == published`. The public query is `where("status", "==", "published")`.
+- Create and update: admin, and the document must keep `year`, `status`, `categories`, `updatedBy`, and `updatedAt`.
+- Delete: admin.
+
 ## visitorSessions
 
 Path: `visitorSessions/{visitorId}`. Primary key is a UUID stored in the browser.

@@ -18,6 +18,7 @@ When you finish a step, check its box in this file in the same change. New work 
 - [x] Optional `playedBoth` on a participant. Missing means one team. `teamId` stays their original side.
 - [x] Optional `scoringVersion` on a game, optional `positionManual` on a participant, and `stats.defenderGoals` and `stats.defenderAssists` on a user. A game with no `scoringVersion` keeps the old points. `firestore.rules` did not change.
 - [x] `users.statsByYear` and `games.statsApplied.year`. Staff stats writes may update `statsByYear`.
+- [x] `yearlyAwards/{year}` holds draft or published yearly awards. Public reads only a published year. Writes are admin only.
 
 ## Phase 2: Core API
 
@@ -46,6 +47,7 @@ When you finish a step, check its box in this file in the same change. New work 
 - [x] Winning bonus. On a game created with `scoringVersion: 3`, a win with no goals, assists, or awards is 0.5 (`winBonus`). A goal, an assist, any award, or a result change removes it on the next sync. Games already stamped `2` or with no version add 0.
 - [x] Finish, reopen, award edits, delete, date edits, and the dashboard rebuild write `statsByYear` for the Bangladesh year of the game, and keep all-time `stats`.
 - [x] `/ollyofc-leaderboard` posts the current Bangladesh year's board from `statsByYear`.
+- [x] Yearly award suggestions rank the top three from that year's stats. Position awards use `users.position`. Average awards need half the year's official matches. Publishing does not write career stats.
 
 ## Phase 3: UI Integration
 
@@ -82,6 +84,18 @@ When you finish a step, check its box in this file in the same change. New work 
 - [x] `/leaderboard` has a second picker beside the year: All (default), Goals, and Assists. Goals and Assists rank the selected year or all-time by that stat.
 - [x] Goals and Assists boards show only the columns for that category. Points on those boards are the points from goals or from assists in the selected year, or all-time.
 - [x] On a phone, the leaderboard year picker and ranking picker sit side by side.
+- [x] Public `/awards` shows each yearly award as its own section with 1st, 2nd, and 3rd player cards. Admin can edit and publish. Home shows the published board for seven days.
+- [x] Admin edits one yearly award from the **Edit** button in that section's top-right corner. The full editor no longer sits under the board.
+- [x] The yearly award place picker shows the player name, not the profile id.
+- [x] A yearly award with no 3rd place leaves that slot blank. Adding a 3rd player by hand shows the third card.
+- [x] Yearly award player cards keep rounded corners on the photo and the name bar.
+- [x] `/awards` defaults to the previous Bangladesh year.
+- [x] Editing a yearly award keeps the new 1st, 2nd, and 3rd places after the editor closes, and Save draft writes those places.
+- [x] Admin Save draft and Publish award sit in a three-dot menu beside the year picker. Hovering the menu opens those two actions.
+- [x] Each yearly award has a reset icon after Edit. Reset puts that award back to the suggested places.
+- [x] The top of the yearly awards board stays dark navy, with stadium lights kept to the corners.
+- [x] Home opens published yearly awards in a modal for ten Bangladesh calendar days after publish. After that the modal stays closed.
+- [x] Save draft stores a yearly award as a draft, including after that year was published.
 
 ## Phase 4: Edge-case tests
 
@@ -115,6 +129,9 @@ The runner is Vitest. `pnpm test` runs every `src/**/*.test.ts` in Node, from `v
 - [x] A 2025 game and a 2026 game land in different `statsByYear` buckets. A year change moves the contribution. Ranking a year ignores all-time points.
 - [x] Leaderboard Goals and Assists ranking uses the selected year's totals, and equal goals or assists share a rank.
 - [x] Leaderboard Goals and Assists points count only that category, including defender goals at 4 and defender assists at 2, for the selected year or all-time.
+- [x] Yearly award suggestions keep a midfielder off Forward of the Year, drop a player under the 50% game line from average awards, and hide the home banner on the eighth Bangladesh day.
+- [x] The home awards modal stays open through the tenth Bangladesh calendar day after publish, and stays closed on the eleventh.
+- [x] Save draft writes `draft`, and Publish award writes `published`.
 
 ## Phase 5: Tournaments
 
