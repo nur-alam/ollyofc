@@ -30,6 +30,7 @@ import {
 import {
   buildLeaderboard,
   currentLeaderboardYear,
+  defaultLeaderboardYear,
   LEADERBOARD_RANK_OPTIONS,
   leaderboardColumnCount,
   leaderboardDisplayPoints,
@@ -196,11 +197,15 @@ export function LeaderboardPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { allUsers, loading, errorMessage } = useSquad(allPlayers);
   const currentYear = currentLeaderboardYear();
+  const defaultYear = useMemo(
+    () => defaultLeaderboardYear(allUsers, currentYear),
+    [allUsers, currentYear],
+  );
   const yearParam = searchParams.get("year");
   const rankParam = searchParams.get("rank");
   const scope = useMemo(
-    () => parseLeaderboardScope(yearParam, currentYear),
-    [yearParam, currentYear],
+    () => parseLeaderboardScope(yearParam, defaultYear),
+    [yearParam, defaultYear],
   );
   const rankBy = parseLeaderboardRankBy(rankParam);
   const years = useMemo(() => {
@@ -241,8 +246,8 @@ export function LeaderboardPage() {
                 return;
               }
 
-              const next = parseLeaderboardScope(value, currentYear);
-              const param = leaderboardScopeParam(next, currentYear);
+              const next = parseLeaderboardScope(value, defaultYear);
+              const param = leaderboardScopeParam(next, defaultYear);
 
               setSearchParams(
                 (current) => {

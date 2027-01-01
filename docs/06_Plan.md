@@ -47,6 +47,7 @@ When you finish a step, check its box in this file in the same change. New work 
 - [x] Winning bonus. On a game created with `scoringVersion: 3`, a win with no goals, assists, or awards is 0.5 (`winBonus`). A goal, an assist, any award, or a result change removes it on the next sync. Games already stamped `2` or with no version add 0.
 - [x] Finish, reopen, award edits, delete, date edits, and the dashboard rebuild write `statsByYear` for the Bangladesh year of the game, and keep all-time `stats`.
 - [x] `/ollyofc-leaderboard` posts the current Bangladesh year's board from `statsByYear`.
+- [x] `/ollyofc-leaderboard` posts the latest earlier year that has a finished game when the current Bangladesh year has none.
 - [x] The winning-team poster photo proxy allows images up to 3 MB.
 
 ## Phase 3: UI Integration
@@ -81,6 +82,7 @@ When you finish a step, check its box in this file in the same change. New work 
 - [x] The result poster has Night, Pitch, and Card templates. Choosing one redraws the image for download and share.
 - [x] The result poster offers ten templates: Night, Pitch, Card, Dusk, Ocean, Royal, Ink, Rose, Sky, and Slate.
 - [x] `/leaderboard` defaults to the current Bangladesh year, with a picker for another year or All-time.
+- [x] `/leaderboard` stays on the latest earlier year that has a finished game until the current Bangladesh year has one.
 - [x] `/leaderboard` has a second picker beside the year: All (default), Goals, and Assists. Goals and Assists rank the selected year or all-time by that stat.
 - [x] Goals and Assists boards show only the columns for that category. Points on those boards are the points from goals or from assists in the selected year, or all-time.
 - [x] On a phone, the leaderboard year picker and ranking picker sit side by side.

@@ -82,7 +82,7 @@ Old completed games have no `statsApplied.year` until an admin rebuilds player s
 
 ## Leaderboard
 
-The default board is the current Bangladesh year, ranked by points. A visitor can switch to another year or to all-time. A year ranks `statsByYear`. All-time ranks `stats`. A second picker ranks that same scope by goals or by assists.
+The default board is the current Bangladesh year, ranked by points. If that year has no finished game yet, the default is the latest earlier year that does. A visitor can switch to another year or to all-time. A year ranks `statsByYear`. All-time ranks `stats`. A second picker ranks that same scope by goals or by assists.
 
 Sort in `compareLeaderboard` for All:
 
@@ -94,4 +94,4 @@ Goals sorts by goals descending. Assists sorts by assists descending. Players st
 
 On All, columns are rank, player name, games, goals, assists, awards (the total), win rate, and total points. On Goals the columns are rank, player, games, goals, and points from goals only: `(goals × 30 + defenderGoals × 10) / 10`. On Assists the columns are rank, player, games, assists, and points from assists only: `(assists × 17 + defenderAssists × 3) / 10`. Those numbers belong to the selected year, or to all-time. The page subtitle says how the board is ranked.
 
-Slack `/ollyofc-leaderboard` posts the current year only.
+Slack `/ollyofc-leaderboard` posts that same default board.
