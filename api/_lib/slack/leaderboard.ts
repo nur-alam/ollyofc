@@ -1,5 +1,9 @@
 import { googleJson, googleProjectId, numberField } from "../fcm-http";
-import { leaderboardMessage, type LeaderboardPlayer } from "./leaderboard-rank";
+import {
+  defaultLeaderboardYear,
+  leaderboardMessage,
+  type LeaderboardPlayer,
+} from "./leaderboard-rank";
 
 const PAGE_SIZE = 300;
 
@@ -96,8 +100,28 @@ function playerFromDocument(
   };
 }
 
-async function listPlayers(projectId: string, year: number) {
-  const players: LeaderboardPlayer[] = [];
+function yearsWithFinishedGames(document: UserDocument) {
+  const years = document.fields?.statsByYear?.mapValue?.fields;
+  const found: number[] = [];
+
+  if (!years) {
+    return found;
+  }
+
+  for (const [key, value] of Object.entries(years)) {
+    const year = Number(key);
+    const games = statNumber(value.mapValue?.fields, "games");
+
+    if (Number.isInteger(year) && games > 0) {
+      found.push(year);
+    }
+  }
+
+  return found;
+}
+
+async function listUserDocuments(projectId: string) {
+  const documents: UserDocument[] = [];
   let pageToken = "";
   let pages = 0;
 
@@ -118,14 +142,11 @@ async function listPlayers(projectId: string, year: number) {
       throw new Error("Could not load the leaderboard");
     }
 
-    for (const document of page.data.documents ?? []) {
-      players.push(playerFromDocument(document, year));
-    }
-
+    documents.push(...(page.data.documents ?? []));
     pageToken = page.data.nextPageToken ?? "";
   } while (pageToken && pages < 10);
 
-  return players;
+  return documents;
 }
 
 let cached:
@@ -137,15 +158,20 @@ let cached:
   | undefined;
 
 export async function slackLeaderboardMessage() {
-  const year = currentBangladeshYear();
+  const currentYear = currentBangladeshYear();
 
-  if (cached && cached.year === year && cached.expiresAt > Date.now()) {
+  if (cached && cached.year === currentYear && cached.expiresAt > Date.now()) {
     return cached.body;
   }
 
-  const players = await listPlayers(await googleProjectId(), year);
+  const documents = await listUserDocuments(await googleProjectId());
+  const year = defaultLeaderboardYear(
+    documents.flatMap((document) => yearsWithFinishedGames(document)),
+    currentYear,
+  );
+  const players = documents.map((document) => playerFromDocument(document, year));
   const body = leaderboardMessage(players, year);
-  cached = { year, expiresAt: Date.now() + 60_000, body };
+  cached = { year: currentYear, expiresAt: Date.now() + 60_000, body };
 
   return body;
 }

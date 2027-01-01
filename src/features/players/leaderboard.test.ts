@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildLeaderboard,
+  defaultLeaderboardYear,
   leaderboardDisplayPoints,
+  leaderboardScopeParam,
   parseLeaderboardRankBy,
   parseLeaderboardScope,
   usersForLeaderboard,
@@ -64,6 +66,16 @@ describe("leaderboard scope", () => {
     expect(parseLeaderboardScope(null, 2026)).toEqual({ kind: "year", year: 2026 });
     expect(parseLeaderboardScope("all", 2026)).toEqual({ kind: "all" });
     expect(parseLeaderboardScope("2025", 2026)).toEqual({ kind: "year", year: 2025 });
+  });
+
+  it("uses the latest earlier year until the current year has a finished game", () => {
+    const users = [player("a", "Rahim", 40, 3)];
+
+    expect(defaultLeaderboardYear(users, 2026)).toBe(2026);
+    expect(defaultLeaderboardYear(users, 2027)).toBe(2026);
+    expect(defaultLeaderboardYear([], 2027)).toBe(2027);
+    expect(leaderboardScopeParam({ kind: "year", year: 2026 }, 2026)).toBeNull();
+    expect(leaderboardScopeParam({ kind: "year", year: 2027 }, 2026)).toBe("2027");
   });
 
   it("ranks a year from that year's totals, not all-time points", () => {

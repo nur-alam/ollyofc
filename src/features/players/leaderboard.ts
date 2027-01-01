@@ -110,6 +110,46 @@ export function currentLeaderboardYear(now = new Date()) {
   return bangladeshYear(now);
 }
 
+function yearHasFinishedGame(
+  users: Array<{ statsByYear?: Record<string, PlayerStatTotals> }>,
+  year: number,
+) {
+  return users.some((user) => (user.statsByYear?.[String(year)]?.games ?? 0) > 0);
+}
+
+/**
+ * Current Bangladesh year when that year already has a finished game.
+ * Otherwise the latest earlier year that does, so the default board is not empty
+ * at the start of a new year. Stays on the current year when no year has a game.
+ */
+export function defaultLeaderboardYear(
+  users: Array<{ statsByYear?: Record<string, PlayerStatTotals> }>,
+  currentYear: number,
+) {
+  if (yearHasFinishedGame(users, currentYear)) {
+    return currentYear;
+  }
+
+  let latestEarlier = 0;
+
+  for (const user of users) {
+    for (const [key, totals] of Object.entries(user.statsByYear ?? {})) {
+      const year = Number(key);
+
+      if (
+        Number.isInteger(year) &&
+        year < currentYear &&
+        (totals?.games ?? 0) > 0 &&
+        year > latestEarlier
+      ) {
+        latestEarlier = year;
+      }
+    }
+  }
+
+  return latestEarlier || currentYear;
+}
+
 export function parseLeaderboardRankBy(value: string | null): LeaderboardRankBy {
   if (value === "goals" || value === "assists") {
     return value;

@@ -60,6 +60,34 @@ function isLevel(left: LeaderboardPlayer, right: LeaderboardPlayer) {
   );
 }
 
+/**
+ * Current year when that year already has a finished game. Otherwise the latest
+ * earlier year that does. Stays on the current year when no year has a game.
+ */
+export function defaultLeaderboardYear(yearsWithGames: Iterable<number>, currentYear: number) {
+  const years = new Set<number>();
+
+  for (const year of yearsWithGames) {
+    if (Number.isInteger(year)) {
+      years.add(year);
+    }
+  }
+
+  if (years.has(currentYear)) {
+    return currentYear;
+  }
+
+  let latestEarlier = 0;
+
+  for (const year of years) {
+    if (year < currentYear && year > latestEarlier) {
+      latestEarlier = year;
+    }
+  }
+
+  return latestEarlier || currentYear;
+}
+
 export function rankLeaderboard(players: LeaderboardPlayer[]): RankedPlayer[] {
   const ranked = players.filter((player) => player.games > 0).sort(compareLeaderboard);
   let lastRank = 0;
