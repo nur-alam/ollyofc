@@ -82,7 +82,7 @@ export function ProfilePhotoUpload({
         <p className="text-sm font-medium">
           {uploading ? "Uploading..." : "Profile photo"}
         </p>
-        <p className="text-xs text-muted-foreground">JPG, PNG, or WebP. Max 2 MB.</p>
+        <p className="text-xs text-muted-foreground">JPG, PNG, or WebP. Max 3 MB.</p>
       </div>
       <input
         ref={inputRef}

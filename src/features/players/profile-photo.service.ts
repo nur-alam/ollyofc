@@ -3,7 +3,7 @@ import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { updateUserPhotoURL } from "@/features/auth/auth.service";
 import { storage } from "@/lib/firebase";
 
-const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
+const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 export function getProfilePhotoError(file: File) {
@@ -12,7 +12,7 @@ export function getProfilePhotoError(file: File) {
   }
 
   if (file.size > MAX_PHOTO_BYTES) {
-    return "Image must be under 2 MB.";
+    return "Image must be under 3 MB.";
   }
 
   return "";

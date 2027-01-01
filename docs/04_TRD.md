@@ -95,14 +95,14 @@ Never prefix a secret with `VITE_`. Never commit `.env`.
 | Route | Caller | Auth |
 | --- | --- | --- |
 | `GET /api/time` | Match clock | Public. `Cache-Control: no-store`. The service worker must not cache it. |
-| `GET /api/image` | Winning-team poster | Public proxy for an allowed photo URL, size-capped. |
+| `GET /api/image` | Winning-team poster | Public proxy for an allowed photo URL, up to 3 MB. |
 | `GET /api/track-visitor` | Visitor geo from Vercel IP headers | No user secret. The handler reads `x-forwarded-for` and `x-vercel-ip-*`. It does not call a separate geo vendor. |
 | `POST /api/notify-game-created` | After a game document is created | Firebase ID token of a staff user. |
 | `POST /api/notify-game-joined` | After a player joins | Firebase ID token. |
 | `POST /api/notify-user-registered` | After the first Google sign-in creates `users/{uid}` | Firebase ID token of that new user. The server re-reads the user document and only sends when Firestore `createTime` is within 5 minutes. Recipients are opted-in admins and moderators. |
 | `POST /api/notify-broadcast` | Admin notification page | Firebase ID token of an admin. |
 | `GET` or `POST /api/notify-kickoff-reminder` | Cloudflare cron | `Authorization: Bearer <CRON_SECRET>`. Missing secret is 500. Wrong secret is 401. |
-| `POST /api/slack/leaderboard` | Slack slash command `/ollyofc-leaderboard` | Slack signing secret (`X-Slack-Signature` over the raw body). The reply is always HTTP 200 so Slack can show it. A bad secret or signature is an ephemeral explanation and does not use `response_url`. A valid command returns 200 immediately, then the current year's board is posted to Slack's `response_url`. |
+| `POST /api/slack/leaderboard` | Slack slash command `/ollyofc-leaderboard` | Slack signing secret (`X-Slack-Signature` over the raw body). The reply is always HTTP 200 so Slack can show it. A bad secret or signature is an ephemeral explanation and does not use `response_url`. A valid command returns 200 immediately, then the same default board as `/leaderboard` is posted to Slack's `response_url`. |
 | `POST /api/slack/games` | Slack slash command `/ollyofc-games` | Same signing secret. First page is 10 games, upcoming first. Optional command text is a page number. |
 | `POST /api/slack/squad` | Slack slash command `/ollyofc-squad` | Same signing secret. Active players, sorted by name, 10 per page. Optional command text is a page number. |
 | `POST /api/slack/me` | Slack slash command `/ollyofc-me` | Same signing secret, plus `SLACK_BOT_TOKEN` with `users:read` and `users:read.email`. Looks up the Slack member's email and returns that player's profile stats. The reply stays ephemeral. |
@@ -130,7 +130,7 @@ Push failures are logged and toasted. They must not roll back the Firestore writ
 - Participant payment writes are split. The player may set only their own row to `pending` with a transaction id of 5–120 characters, and only from unpaid or cancelled. Admin or that game’s `paymentVerifierId` may set `paid` or `cancelled`, and must stamp `paidBy` with their uid. Staff cannot touch payment fields through the general update.
 - Guests use ids prefixed `guest_`. They cannot be given a payment submit, and they are excluded from career stats.
 - FCM tokens live at `users/{uid}/fcmTokens/{sha256}`. The owner writes them. The owner or an admin reads them. The token document stores the raw token. Do not log it.
-- Profile photos are public read, owner or staff write, under 2 MB, content type jpeg, png, or webp.
+- Profile photos are public read, owner or staff write, under 3 MB, content type jpeg, png, or webp.
 - Visitor session writes are unauthenticated and limited to a UUID id. Visitor reads and deletes are admin only. Do not widen visitor reads.
 - `CRON_SECRET` is compared as the full `Bearer` value. Do not accept it in a query string.
 - `SLACK_SIGNING_SECRET` verifies `v0:{timestamp}:{raw body}` with HMAC SHA-256. Reject timestamps more than five minutes off. A failed check is HTTP 200 with an ephemeral Slack message, and that request must not be posted to `response_url`. Do not log the secret, the bot token, or the signature.

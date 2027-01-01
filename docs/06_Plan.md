@@ -19,6 +19,7 @@ When you finish a step, check its box in this file in the same change. New work 
 - [x] Optional `scoringVersion` on a game, optional `positionManual` on a participant, and `stats.defenderGoals` and `stats.defenderAssists` on a user. A game with no `scoringVersion` keeps the old points. `firestore.rules` did not change.
 - [x] `users.statsByYear` and `games.statsApplied.year`. Staff stats writes may update `statsByYear`.
 - [x] `yearlyAwards/{year}` holds draft or published yearly awards. Public reads only a published year. Writes are admin only.
+- [x] Profile photo Storage writes allow files under 3 MB.
 
 ## Phase 2: Core API
 
@@ -48,6 +49,8 @@ When you finish a step, check its box in this file in the same change. New work 
 - [x] Finish, reopen, award edits, delete, date edits, and the dashboard rebuild write `statsByYear` for the Bangladesh year of the game, and keep all-time `stats`.
 - [x] `/ollyofc-leaderboard` posts the current Bangladesh year's board from `statsByYear`.
 - [x] Yearly award suggestions rank the top three from that year's stats. Position awards use `users.position`. Average awards need half the year's official matches. Publishing does not write career stats.
+- [x] `/ollyofc-leaderboard` posts the latest earlier year that has a finished game when the current Bangladesh year has none.
+- [x] The winning-team poster photo proxy allows images up to 3 MB.
 
 ## Phase 3: UI Integration
 
@@ -81,6 +84,7 @@ When you finish a step, check its box in this file in the same change. New work 
 - [x] The result poster has Night, Pitch, and Card templates. Choosing one redraws the image for download and share.
 - [x] The result poster offers ten templates: Night, Pitch, Card, Dusk, Ocean, Royal, Ink, Rose, Sky, and Slate.
 - [x] `/leaderboard` defaults to the current Bangladesh year, with a picker for another year or All-time.
+- [x] `/leaderboard` stays on the latest earlier year that has a finished game until the current Bangladesh year has one.
 - [x] `/leaderboard` has a second picker beside the year: All (default), Goals, and Assists. Goals and Assists rank the selected year or all-time by that stat.
 - [x] Goals and Assists boards show only the columns for that category. Points on those boards are the points from goals or from assists in the selected year, or all-time.
 - [x] On a phone, the leaderboard year picker and ranking picker sit side by side.
@@ -96,6 +100,7 @@ When you finish a step, check its box in this file in the same change. New work 
 - [x] The top of the yearly awards board stays dark navy, with stadium lights kept to the corners.
 - [x] Home opens published yearly awards in a modal for ten Bangladesh calendar days after publish. After that the modal stays closed.
 - [x] Save draft stores a yearly award as a draft, including after that year was published.
+- [x] Profile photo upload accepts jpeg, png, or webp under 3 MB.
 
 ## Phase 4: Edge-case tests
 
